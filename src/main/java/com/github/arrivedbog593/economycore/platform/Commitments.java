@@ -22,13 +22,20 @@ import java.util.UUID;
  */
 public final class Commitments {
 
-    private static final PlayerCommitments PLAYERS = new PlayerCommitments();
+    /** Handed to every mod, which cannot wipe it; only this class can. */
+    private static final PlayerCommitments.Shared SHARED = PlayerCommitments.shared();
+    private static final PlayerCommitments PLAYERS = SHARED.registry();
 
     private Commitments() {
     }
 
     public static PlayerCommitments players() {
         return PLAYERS;
+    }
+
+    /** Forgets every promise, for a server that is starting or stopping. */
+    public static void wipe() {
+        SHARED.wipe().run();
     }
 
     /** What this player may spend without touching anything they promised. */

@@ -36,12 +36,50 @@ import java.util.UUID;
  * that ends one has to release, and releasing something never committed is
  * deliberately harmless.
  * <p>
+ * A holder's key is its own only if nobody else can pick it, so it starts
+ * with the mod's id: {@code "tablegames:table@10,64,-3"}. Two mods using the
+ * same key would release each other's promises.
+ * <p>
  * Pure Java, no Minecraft. Not thread-safe; server thread only.
  */
 public final class PlayerCommitments {
 
+    /**
+     * A registry shared among mods, and the one way to wipe it.
+     *
+     * @param registry what every mod reports into and reads; its {@link #clear} refuses
+     * @param wipe     empties it, for whoever made it and nobody it was handed to
+     */
+    public record Shared(PlayerCommitments registry, Runnable wipe) {
+    }
+
     /** Per player, what each holder says they have promised it. */
     private final Map<UUID, Map<String, Long>> committed = new HashMap<>();
+
+    /** Whether this is a shared registry, which no mod it is handed to may wipe. */
+    private final boolean shared;
+
+    /** A registry of one's own, which its owner may {@link #clear}: for a sandbox, or a test. */
+    public PlayerCommitments() {
+        this(false);
+    }
+
+    private PlayerCommitments(boolean shared) {
+        this.shared = shared;
+    }
+
+    /**
+     * A registry to share among mods, as the server's is.
+     * <p>
+     * Its {@link #clear} refuses, so that no mod handed it can wipe every
+     * other mod's promises — and with them what keeps a player from staking
+     * credits at one table and spending them again at the shop. Whoever makes
+     * it keeps {@link Shared#wipe}, for when the server starts and stops.
+     */
+    public static Shared shared() {
+        PlayerCommitments registry = new PlayerCommitments(true);
+        return new Shared(registry, registry.committed::clear);
+    }
 
     /**
      * Records what a player has promised one holder, replacing its figure.
@@ -139,8 +177,16 @@ public final class PlayerCommitments {
         return committed.size();
     }
 
-    /** Wipes the registry. For a server that is starting or stopping. */
+    /**
+     * Wipes a registry of one's own.
+     *
+     * @throws UnsupportedOperationException on a {@link #shared} registry, such
+     *                                       as the server's, which only its maker wipes
+     */
     public void clear() {
+        if (shared) {
+            throw new UnsupportedOperationException("A shared registry is wiped by whoever made it, not by the mods it is handed to");
+        }
         committed.clear();
     }
 }

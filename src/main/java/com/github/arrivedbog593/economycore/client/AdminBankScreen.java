@@ -144,7 +144,7 @@ public class AdminBankScreen extends AbstractContainerScreen<AdminBankMenu> {
     protected void init() {
         super.init();
         Predicate<String> digits = text -> text.chars().allMatch(Character::isDigit);
-        Predicate<String> credits = text -> text.isEmpty() || text.matches("\\d{0,13}(\\.\\d{0,2})?[kKmM]?");
+        Predicate<String> credits = text -> text.isEmpty() || text.matches("\\d{0,13}(\\.\\d{0,2})?[kKmMbB]?");
         hours = field(hours, HOURS_X, GENERAL_Y, HOURS_W, digits, 4, "31");
         death = field(death, DEATH_X, GENERAL_Y, DEATH_W, digits, 3, "0");
         name = field(name, NAME_X, EDIT_Y, NAME_W, text -> text.matches("[a-z0-9_]*"), 32, "gold");

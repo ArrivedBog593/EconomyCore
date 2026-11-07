@@ -43,6 +43,10 @@ import java.util.UUID;
  * other here, except that it has no savings, and a payment into the bank is
  * never refused: what would take it past the balance cap is not kept.
  * <p>
+ * Accounts are kept by UUID, so a player who is offline is moved like one
+ * who is not, and one who never joined has an account opened for them: an
+ * auction can pay a seller who logged off days ago.
+ * <p>
  * Server thread only.
  */
 public final class Settlement {
@@ -65,7 +69,13 @@ public final class Settlement {
         }
     }
 
-    /** Why a settlement was refused. */
+    /**
+     * Why a settlement was refused.
+     * <p>
+     * More reasons may be added in later versions. A mod that switches on
+     * this should keep a default branch, so a new one is still handled as a
+     * refusal rather than failing to compile.
+     */
     public enum Refusal {
         /** An account would have to pay more than it holds. */
         CANNOT_COVER,

@@ -171,4 +171,18 @@ class PlayerCommitmentsTest {
         assertEquals(0, commitments.playerCount());
         assertEquals(0, commitments.committedBy(ALICE));
     }
+
+    @Test
+    void aSharedRegistryCannotBeWipedByTheModsItIsHandedTo() {
+        // Wiping the server's would free every stake on every table, and let
+        // a player spend at the shop what they had already bet.
+        PlayerCommitments.Shared shared = PlayerCommitments.shared();
+        shared.registry().commit(ALICE, TABLE, 400);
+
+        assertThrows(UnsupportedOperationException.class, () -> shared.registry().clear());
+        assertEquals(400, shared.registry().committedBy(ALICE));
+
+        shared.wipe().run();
+        assertEquals(0, shared.registry().playerCount());
+    }
 }

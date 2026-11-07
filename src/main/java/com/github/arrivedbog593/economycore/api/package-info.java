@@ -11,8 +11,14 @@
  * account ({@link com.github.arrivedbog593.economycore.api.Bank}), shares of an
  * amount rounded to whole credits ({@link com.github.arrivedbog593.economycore.api.CreditMath}),
  * its own kinds of movement for the log ({@link com.github.arrivedbog593.economycore.api.TransactionType}),
- * staff ranks ({@link com.github.arrivedbog593.economycore.api.Staff}) and how
- * credits are written ({@link com.github.arrivedbog593.economycore.api.CreditFormat}).
+ * staff ranks ({@link com.github.arrivedbog593.economycore.api.Staff}), whether a
+ * player holds a merchant's pass ({@link com.github.arrivedbog593.economycore.api.MerchantPass})
+ * and how credits are written and read ({@link com.github.arrivedbog593.economycore.api.CreditFormat}).
+ * <p>
+ * Each pocket of each account holds at most
+ * {@link com.github.arrivedbog593.economycore.api.Credits#MAX_BALANCE}, a million
+ * million credits, and always will: being a constant, it is compiled into the
+ * mods that read it.
  * <p>
  * Everything outside this package — {@code engine}, {@code platform},
  * {@code client} — is EconomyCore's own and may change in any release,

@@ -166,7 +166,7 @@ public class BankScreen extends AbstractContainerScreen<BankMenu> {
                 CONTENT_W - CONFIRM_W - 12, 8, text("amount"));
         amount.setBordered(false);
         amount.setHint(text("amount_hint").withStyle(ChatFormatting.GRAY));
-        amount.setFilter(text -> text.isEmpty() || text.matches("\\d{0,13}(\\.\\d{0,2})?[kKmM]?"));
+        amount.setFilter(text -> text.isEmpty() || text.matches("\\d{0,13}(\\.\\d{0,2})?[kKmMbB]?"));
         amount.setValue(carried);
         addRenderableWidget(amount);
         showAmountField();
@@ -642,6 +642,13 @@ public class BankScreen extends AbstractContainerScreen<BankMenu> {
                 graphics.renderTooltip(font, text("tile." + each.key), mouseX, mouseY);
                 return;
             }
+        }
+        // What the letters in an amount stand for: "b" is a thousand million,
+        // as in SkyBlock, which a Spanish reader could take for a billón.
+        if ((tab == Tab.DEPOSIT || tab == Tab.WITHDRAW)
+                && isOver(mouseX, mouseY, leftPos + CONTENT_X, topPos + ROW_Y, CONTENT_W - CONFIRM_W - 4, ROW_H)) {
+            graphics.renderTooltip(font, text("amount_letters"), mouseX, mouseY);
+            return;
         }
         renderTooltip(graphics, mouseX, mouseY);
     }

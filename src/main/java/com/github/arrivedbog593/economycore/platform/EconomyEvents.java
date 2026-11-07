@@ -96,7 +96,7 @@ public final class EconomyEvents {
         // Belt and braces with the clear on shutdown: a crash never runs the
         // stop hook, and a stale promise would hold a player's credits with
         // nothing left to release them.
-        Commitments.players().clear();
+        Commitments.wipe();
         MinecraftServer server = event.getServer();
         CreditStorage storage = CreditStorage.get(server);
 
@@ -163,7 +163,7 @@ public final class EconomyEvents {
         // them is saved. Left behind, they would hold credits in the next world
         // opened in the same process — the registry is static, so a
         // single-player session carries it across.
-        Commitments.players().clear();
+        Commitments.wipe();
         MinecraftServer server = event.getServer();
         CreditStorage storage = CreditStorage.get(server);
 

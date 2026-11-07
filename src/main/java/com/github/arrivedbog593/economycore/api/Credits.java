@@ -57,7 +57,11 @@ public final class Credits {
         return Commitments.spendable(server, playerId);
     }
 
-    /** The server-wide record of promises, to report a mod's own into. */
+    /**
+     * The server-wide record of promises, to report a mod's own into, under
+     * keys that start with the mod's id. Shared by every mod, so it cannot be
+     * wiped: release what is one's own instead.
+     */
     public static PlayerCommitments commitments() {
         return Commitments.players();
     }

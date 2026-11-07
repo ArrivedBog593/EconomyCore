@@ -31,8 +31,10 @@ public final class CreditFormat {
 
     /**
      * Reads an amount the way a player types one: digits, perhaps a few
-     * decimals, and a {@code k} for thousands or an {@code m} for millions,
-     * as SkyBlock takes them. {@code "1.5k"} is 1,500. Commas are allowed.
+     * decimals, and a {@code k} for thousands, an {@code m} for millions or a
+     * {@code b} for thousands of millions, as SkyBlock takes them.
+     * {@code "1.5k"} is 1,500 and {@code "60b"} is 60,000,000,000. Commas are
+     * allowed.
      * Whatever falls below a whole credit is dropped, never rounded up, so
      * nobody is charged a credit they did not type.
      *
@@ -48,6 +50,8 @@ public final class CreditFormat {
             multiplier = 1_000;
         } else if (cleaned.endsWith("m")) {
             multiplier = 1_000_000;
+        } else if (cleaned.endsWith("b")) {
+            multiplier = 1_000_000_000;
         }
         String digits = multiplier == 1 ? cleaned : cleaned.substring(0, cleaned.length() - 1);
         if (!digits.matches("\\d+(\\.\\d*)?|\\.\\d+")) {
