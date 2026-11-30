@@ -2,6 +2,7 @@ package com.github.arrivedbog593.economycore.platform;
 
 import com.github.arrivedbog593.economycore.loader.PayloadRegistrar;
 import com.github.arrivedbog593.economycore.platform.command.CounterCommands;
+import com.github.arrivedbog593.economycore.platform.item.AdminKeyItem;
 import com.github.arrivedbog593.economycore.platform.network.EconomyPayloads;
 import com.mojang.brigadier.CommandDispatcher;
 import net.minecraft.commands.CommandSourceStack;
@@ -9,6 +10,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 
 /**
  * Everything the economy does when the game says something happened.
@@ -76,6 +78,14 @@ public final class EconomyLifecycle {
      */
     public static void onPlayerDeath(ServerPlayer player, DamageSource source) {
         DeathLoss.onPlayerDeath(player, source);
+    }
+
+    /**
+     * Whether an entity about to come into a server's world may: a staff key
+     * lying loose may not, and vanishes ({@link AdminKeyItem#mayEnterWorld}).
+     */
+    public static boolean mayEnterWorld(Entity entity) {
+        return AdminKeyItem.mayEnterWorld(entity);
     }
 
     /** {@link EconomyConfig#SPEC} was reloaded from its file. */

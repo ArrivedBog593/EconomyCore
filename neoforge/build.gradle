@@ -52,13 +52,15 @@ neoForge {
             gameDirectory = rootProject.file("run/${minecraft_version}/neoforge/server")
         }
 
-        // ./gradlew :neoforge:runData writes into src/generated/resources,
-        // which ships with the NeoForge jar only.
+        // ./gradlew :neoforge:runData writes into common/src/generated/resources,
+        // which ships in both loaders' jars (see common/build.gradle). So keep
+        // NeoForge-only data out of it: Fabric ignores a recipe's
+        // neoforge:conditions and loads the recipe regardless.
         data {
             data()
             gameDirectory = rootProject.file("run/${minecraft_version}/neoforge/data")
             programArguments.addAll('--mod', mod_id, '--all',
-                    '--output', file('src/generated/resources/').absolutePath,
+                    '--output', rootProject.file('common/src/generated/resources/').absolutePath,
                     // rootProject: inside a run, project() means a run
                     // dependency, not a Gradle project.
                     '--existing', rootProject.file('common/src/main/resources/').absolutePath)
@@ -81,8 +83,6 @@ neoForge {
     }
 }
 
-sourceSets.main.resources.srcDir('src/generated/resources')
-
 // For mods the dev runs need but the published jar must not depend on (a
 // recipe viewer, a mod to test compatibility with), as in the MDK. Unlike
 // runtimeOnly, nothing here ends up in the published metadata. Loom has the
@@ -102,21 +102,6 @@ dependencies {
 // Regenerates neoforge.mods.toml on every IDE sync, as the MDK does.
 neoForge.ideSyncTask tasks.named('generateModMetadata')
 
-// The mcgradleconventions loader attribute (see common/build.gradle).
-def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
-['apiElements', 'runtimeElements', 'sourcesElements', 'javadocElements'].each { variant ->
-    configurations.named(variant) {
-        attributes {
-            attribute(loaderAttribute, 'neoforge')
-        }
-    }
-}
-sourceSets.configureEach {
-    [it.compileClasspathConfigurationName, it.runtimeClasspathConfigurationName, it.getTaskName(null, 'jarJar')].each { variant ->
-        configurations.named(variant) {
-            attributes {
-                attribute(loaderAttribute, 'neoforge')
-            }
-        }
-    }
-}
+// The mcgradleconventions loader attribute (see multiloader-common.gradle)
+// on ModDevGradle's jar-in-jar configurations too.
+sourceSets.configureEach { markLoader(it.getTaskName(null, 'jarJar')) }

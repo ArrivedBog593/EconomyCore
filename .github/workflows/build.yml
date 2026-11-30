@@ -2,7 +2,7 @@ name: Build
 
 # One branch per Minecraft version (NeoFabric/1.21.1, NeoFabric/26.3...), each
 # building every loader it has. This file reads the versions from
-# gradle.properties, so it is the same on every branch.
+# gradle.properties, so it is the same on every branch, whatever its name.
 on:
   push:
     branches:
@@ -30,6 +30,14 @@ permissions:
 # cannot. Dependabot updates both together.
 jobs:
   build:
+    # A pull request from a branch of this repository (Dependabot's
+    # dependabot/..., or your own) was already built by the push of that
+    # branch, and the pull request shows that run, since it is the same commit:
+    # only one from a fork, which pushes nowhere here, is built as a pull
+    # request. Without this, each of those is built twice.
+    if: >-
+      ${{ github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name != github.repository }}
     runs-on: ubuntu-latest
     outputs:
       mod_id: ${{ steps.gradle_props.outputs.mod_id }}
@@ -92,12 +100,13 @@ jobs:
           [ ${#loaders[@]} -gt 0 ] || { echo "No loader module found"; exit 1; }
           echo "loaders=[$(IFS=,; echo "${loaders[*]}")]" >> "$GITHUB_OUTPUT"
 
-      # setup-java leaves each JDK in JAVA_HOME_<version>_X64, where Gradle
-      # does not look for toolchains on its own.
+      # setup-java leaves each JDK in JAVA_HOME_<version>_<arch>, where Gradle
+      # does not look for toolchains on its own. RUNNER_ARCH (X64, ARM64) is
+      # that suffix, so an ARM runner works too.
       - name: Build
         env:
           JAVA: ${{ steps.gradle_props.outputs.java_version }}
-        run: ./gradlew build "-Porg.gradle.java.installations.fromEnv=JAVA_HOME_${JAVA}_X64"
+        run: ./gradlew build "-Porg.gradle.java.installations.fromEnv=JAVA_HOME_${JAVA}_${RUNNER_ARCH}"
 
       # Named exactly: a glob would also pick up the sources and javadoc jars.
       - name: Collect jars

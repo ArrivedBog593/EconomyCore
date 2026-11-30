@@ -18,6 +18,7 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
@@ -83,6 +84,12 @@ public final class EconomyCoreNeoForge {
         game.addListener(EventPriority.LOWEST, LivingDeathEvent.class, event -> {
             if (event.getEntity() instanceof ServerPlayer player) {
                 EconomyLifecycle.onPlayerDeath(player, event.getSource());
+            }
+        });
+        // Refused, the entity is never added: a staff key does not lie loose.
+        game.addListener(EntityJoinLevelEvent.class, event -> {
+            if (!event.getLevel().isClientSide() && !EconomyLifecycle.mayEnterWorld(event.getEntity())) {
+                event.setCanceled(true);
             }
         });
     }

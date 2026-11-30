@@ -21,8 +21,6 @@ abstract class ServerPlayerMixin {
         ServerPlayer self = (ServerPlayer) (Object) this;
         ItemStack held = self.getInventory().getSelected();
         if (held.getItem() instanceof AdminKeyItem key && !key.onDroppedByPlayer(held, self)) {
-            // The client took it out of the hand before asking; put it back.
-            self.inventoryMenu.sendAllDataToRemote();
             result.setReturnValue(false);
         }
     }

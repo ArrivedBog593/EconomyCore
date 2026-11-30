@@ -7,7 +7,10 @@ import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -115,12 +118,14 @@ public class AdminKeyItem extends Item {
     }
 
     /**
-     * Refuses to be dropped.
+     * Refuses to be dropped from the hand.
      * <p>
      * A card on the ground is a card anybody can pick up, and picking one up
      * would not grant anything — but it would let somebody hoard another
-     * administrator's key out of spite. Vanishing instead means the only way
-     * to get one is to be given one.
+     * administrator's key out of spite. So it never lies anywhere: thrown
+     * from the hand it stays there, and any other way out of an inventory —
+     * dying, thrown from a container's window, a chest broken — it vanishes
+     * ({@link #mayEnterWorld}). Its owner asks for another.
      * <p>
      * Not marked as an override: what it overrides is NeoForge's
      * {@code IItemExtension}, which {@code common/} cannot see. On NeoForge
@@ -130,7 +135,34 @@ public class AdminKeyItem extends Item {
         if (player instanceof ServerPlayer server) {
             server.displayClientMessage(
                     Component.translatable("economycore.admin.key_cannot_drop"), true);
+            // The client takes it out of the hand before the server is asked,
+            // and is never told it stayed: without this it looked gone until
+            // the inventory was next sent, while the server still had it.
+            server.inventoryMenu.sendAllDataToRemote();
         }
+        return false;
+    }
+
+    /**
+     * Whether an entity may come into the world: anything but a staff key
+     * lying loose.
+     * <p>
+     * Every way out of an inventory but the hand's throw ends here, as a
+     * dropped item about to be added to the world: a death, a key thrown
+     * from a container's window or dragged out of it, a chest broken with
+     * one inside. Refused, it never appears. Its owner, if online, is told
+     * how to get another.
+     */
+    public static boolean mayEnterWorld(Entity entity) {
+        if (!(entity instanceof ItemEntity item) || !(item.getItem().getItem() instanceof AdminKeyItem)
+                || !(entity.level() instanceof ServerLevel level)) {
+            return true;
+        }
+        ownerOf(item.getItem())
+                .map(owner -> level.getServer().getPlayerList().getPlayer(owner))
+                .ifPresent(owner -> owner.sendSystemMessage(
+                        Component.translatable("economycore.admin.key_vanished")
+                                .withStyle(ChatFormatting.GRAY)));
         return false;
     }
 

@@ -10,6 +10,7 @@ import fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeModConfigEvents;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -102,6 +103,13 @@ public final class EconomyCoreFabric implements ModInitializer {
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
             if (entity instanceof ServerPlayer player) {
                 EconomyLifecycle.onPlayerDeath(player, source);
+            }
+        });
+        // Fabric cannot refuse an entity, only remove it the moment it arrives:
+        // a staff key does not lie loose.
+        ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
+            if (!EconomyLifecycle.mayEnterWorld(entity)) {
+                entity.discard();
             }
         });
     }

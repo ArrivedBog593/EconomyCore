@@ -10,3 +10,10 @@ plugins {
     // Versions: https://projects.neoforged.net/neoforged/moddevgradle
     id 'net.neoforged.moddev' version '2.0.148' apply false
 }
+
+// ./gradlew wrapper --gradle-version <version> keeps the -bin distribution,
+// as in the MDK: -all only adds Gradle's own sources and docs, a much larger
+// download for every clone and every CI run. Dependabot keeps it as it is.
+tasks.named('wrapper', Wrapper) {
+    distributionType = Wrapper.DistributionType.BIN
+}
