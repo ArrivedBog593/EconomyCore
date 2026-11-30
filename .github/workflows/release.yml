@@ -3,8 +3,9 @@ name: Release
 # Push a tag named v<mod_version>+mc<minecraft_version> (v1.0.0+mc1.21.1) from
 # the branch of that Minecraft version: this builds it, creates a GitHub
 # Release with the jars and changelogs/changelog-<mod_version>.md as its text
-# and, if the MAVEN_URL variable is set, publishes every module to that Maven
-# repository.
+# and publishes every module to Maven: to the repository in the MAVEN_URL
+# variable, if it is set, and to the GitHub Pages one in MAVEN_PAGES_REPO, if
+# that is (see the maven-pages job).
 on:
   push:
     tags:
@@ -209,18 +210,21 @@ jobs:
   # Every module, with its sources and javadoc jars, into a Maven repository
   # kept as plain files in another GitHub repository served by GitHub Pages
   # (https://<owner>.github.io/<repo>/), for mods that compile against this
-  # one. Needs the MAVEN_PAGES_REPO variable (owner/name of that repository)
-  # and the MAVEN_PAGES_TOKEN secret: a fine-grained token with Contents
-  # read and write on that repository alone. GITHUB_TOKEN cannot push to a
-  # repository other than this one. A version already there is left as it
-  # was: Maven caches what it downloads, so a changed jar under an old
-  # version would reach some builds and not others.
+  # one. One such repository can hold any number of mods: each has its own
+  # folders, by group and artifact id. Needs the MAVEN_PAGES_REPO variable
+  # (owner/name of that repository) and the MAVEN_PAGES_TOKEN secret: a
+  # fine-grained token with Contents read and write on that repository
+  # alone, which every mod publishing there can share. GITHUB_TOKEN cannot
+  # push to a repository other than this one. A version already there is
+  # left as it was: Maven caches what it downloads, so a changed jar under
+  # an old version would reach some builds and not others.
   maven-pages:
     needs: build
     if: ${{ vars.MAVEN_PAGES_REPO != '' }}
     runs-on: ubuntu-latest
-    # One push to the repository at a time: two releases at once (two
-    # branches) would otherwise race, and the second push would be refused.
+    # One release of this mod at a time (two branches tagged together): both
+    # would write the same maven-metadata.xml. Another mod releasing at the
+    # same moment touches other folders, and the push below retries for it.
     concurrency:
       group: maven-pages
       cancel-in-progress: false
@@ -257,11 +261,13 @@ jobs:
           set -euo pipefail
           group_path=$(grep -E '^mod_group_id=' gradle.properties | cut -d= -f2- | tr -d '[:space:]' | tr . /)
           mod_id=$(grep -E '^mod_id=' gradle.properties | cut -d= -f2- | tr -d '[:space:]')
-          dir="maven-pages/$group_path/$mod_id-neoforge/$MOD_VERSION+mc$MC"
-          if [ -d "$dir" ]; then
-            echo "::error::$MOD_VERSION+mc$MC is already in ${{ vars.MAVEN_PAGES_REPO }}. Publish a new version instead."
-            exit 1
-          fi
+          # Any of this mod's modules (common, fabric, neoforge) at this version.
+          for dir in "maven-pages/$group_path/$mod_id"-*/"$MOD_VERSION+mc$MC"; do
+            if [ -d "$dir" ]; then
+              echo "::error::$MOD_VERSION+mc$MC is already in ${{ vars.MAVEN_PAGES_REPO }} ($dir). Publish a new version instead."
+              exit 1
+            fi
+          done
 
       # Into the checked-out repository as plain files: maven-publish writes
       # the jars, the poms and the maven-metadata.xml that lists versions.
@@ -285,4 +291,16 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           git commit -m "$MOD_NAME $MOD_VERSION for Minecraft $MC"
-          git push
+          # Another mod may have published since the checkout, and its push
+          # makes this one's be refused. Its files are its own folders, so
+          # this commit replays on top of it cleanly: take it, and try again.
+          for attempt in 1 2 3 4 5; do
+            if git push; then
+              exit 0
+            fi
+            echo "Push refused (attempt $attempt of 5): taking what was published meanwhile"
+            sleep $((attempt * 5))
+            git pull --rebase
+          done
+          echo "::error::Could not push to ${{ vars.MAVEN_PAGES_REPO }} after 5 attempts."
+          exit 1
