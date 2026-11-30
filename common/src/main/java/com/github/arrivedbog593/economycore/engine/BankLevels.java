@@ -180,6 +180,29 @@ public record BankLevels(List<Level> levels) {
         return pays;
     }
 
+    /**
+     * What a level changes in the interest it inherits: its own tranches,
+     * less any that the levels below it, or the base, already pay at the same
+     * rate. A level written before tranches built up lists every one; this is
+     * the part that is its own, and paying it alone on top of what it
+     * inherits comes to the same.
+     *
+     * @return null if it changes nothing
+     */
+    public InterestTranches addedAt(int index, InterestTranches base) {
+        int at = clamp(index);
+        InterestTranches own = levels.get(at).tranches();
+        if (own == null) {
+            return null;
+        }
+        Set<InterestTranches.Tranche> inherited = new HashSet<>(
+                (at == 0 ? base : tranchesAt(at - 1, base)).tranches());
+        List<InterestTranches.Tranche> added = own.tranches().stream()
+                .filter(tranche -> !inherited.contains(tranche))
+                .toList();
+        return added.isEmpty() ? null : new InterestTranches(added);
+    }
+
     /** The place of the level with this name, or -1. */
     public int indexOf(String name) {
         for (int i = 0; i < levels.size(); i++) {

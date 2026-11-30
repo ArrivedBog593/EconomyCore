@@ -79,6 +79,13 @@ class BankLevelsTest {
         for (int i = 0; i < SKYBLOCK_MOST.length; i++) {
             assertEquals(SKYBLOCK_MOST[i], levels.tranchesAt(i, SERVER).maxInterest(), levels.level(i).name());
         }
+        // What each changes of what it inherits: the short lines the config now has.
+        String[] own = {null, "20000000:1", "30000000:0.5", "50000000:0.2", "160000000:0.1",
+                "5160000000:0.01", "55160000000:0.001"};
+        for (int i = 0; i < own.length; i++) {
+            InterestTranches added = levels.addedAt(i, SERVER);
+            assertEquals(own[i], added == null ? null : added.toText(), levels.level(i).name());
+        }
     }
 
     @Test

@@ -46,6 +46,8 @@ import java.util.function.Predicate;
 public class AdminBankScreen extends AbstractContainerScreen<AdminBankMenu> {
 
     private static final int H = 14;
+    /** How wide a level's tooltip grows before it wraps. */
+    private static final int TOOLTIP_WIDTH = 220;
     private static final int TEXT_INSET = 4;
     private static final int TEXT_Y = (H - 8) / 2 + 1;
     private static final float LABEL_SCALE = 0.75F;
@@ -200,18 +202,38 @@ public class AdminBankScreen extends AbstractContainerScreen<AdminBankMenu> {
             selected = NEW_LEVEL;
             clearEditor();
         } else if (selected != NEW_LEVEL) {
-            fill(levels.get(selected));
+            fill(selected);
         }
         scroll = Math.clamp(scroll, 0, Math.max(0, levels.size() - LIST_ROWS));
     }
 
-    private void fill(BankLevels.Level level) {
+    /**
+     * Puts a level in the editor, with only the tranches it adds: a level
+     * written out in full, as before tranches built up, is saved back short.
+     */
+    private void fill(int row) {
+        BankLevels.Level level = levels().get(row);
+        InterestTranches added = addedBy(row);
         name.setValue(level.name());
         cap.setValue(String.valueOf(level.cap()));
         cost.setValue(level.credits() == 0 ? "" : String.valueOf(level.credits()));
-        tranches.setValue(level.tranches() == null ? "" : level.tranches().toText());
+        tranches.setValue(added == null ? "" : added.toText());
         items.clear();
         items.addAll(level.items());
+    }
+
+    /**
+     * What a level changes in the interest it inherits (see
+     * {@link BankLevels#addedAt}), or all it lists while the server's own
+     * tranches cannot be read; null for nothing.
+     */
+    private InterestTranches addedBy(int row) {
+        AdminBankStatePayload state = ClientAdminBankState.state();
+        List<BankLevels.Level> levels = levels();
+        if (state == null || state.base() == null) {
+            return levels.get(row).tranches();
+        }
+        return new BankLevels(levels).addedAt(row, state.base());
     }
 
     private void clearEditor() {
@@ -439,8 +461,10 @@ public class AdminBankScreen extends AbstractContainerScreen<AdminBankMenu> {
                 lines.add(Component.literal(" " + item.count() + " × ").append(stackOf(item).getHoverName())
                         .withStyle(ChatFormatting.GRAY));
             }
-            if (level.tranches() != null) {
-                lines.add(text("tip.adds", level.tranches().toText()).withStyle(ChatFormatting.GRAY));
+            InterestTranches added = addedBy(row);
+            if (added != null) {
+                // Spaced, so a long list wraps between tranches rather than inside one.
+                lines.add(text("tip.adds", added.toText().replace(",", ", ")).withStyle(ChatFormatting.GRAY));
             } else {
                 lines.add(text(row == 0 ? "tip.server_tranches" : "tip.adds_none").withStyle(ChatFormatting.GRAY));
             }
@@ -451,7 +475,10 @@ public class AdminBankScreen extends AbstractContainerScreen<AdminBankMenu> {
                     ? text("tip.base_unreadable").withStyle(ChatFormatting.RED)
                     : text("tip.max_interest",
                     CreditFormat.of(new BankLevels(levels).tranchesAt(row, base).maxInterest())));
-            graphics.renderComponentTooltip(font, lines, mouseX, mouseY);
+            // Wrapped, so a level adding many tranches does not run across the screen.
+            List<FormattedCharSequence> wrapped = new ArrayList<>();
+            lines.forEach(line -> wrapped.addAll(font.split(line, TOOLTIP_WIDTH)));
+            graphics.renderTooltip(font, wrapped, mouseX, mouseY);
             return true;
         }
         int item = itemAt(mouseX, mouseY);
@@ -541,7 +568,7 @@ public class AdminBankScreen extends AbstractContainerScreen<AdminBankMenu> {
             if (selected == NEW_LEVEL) {
                 clearEditor();
             } else {
-                fill(state.levels().get(selected));
+                fill(selected);
             }
             playClick();
             return true;
