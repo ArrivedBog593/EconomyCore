@@ -1,0 +1,122 @@
+plugins {
+    id 'multiloader-loader'
+    id 'net.neoforged.moddev'
+}
+
+neoForge {
+    version = neo_version
+
+    // The same file common/ compiles with (see common/build.gradle).
+    def at = project(':common').file('src/main/resources/META-INF/accesstransformer.cfg')
+    if (at.exists()) {
+        accessTransformers.from(at.absolutePath)
+    }
+
+    if (project.hasProperty('parchment_mappings_version')) {
+        parchment {
+            mappingsVersion = parchment_mappings_version
+            minecraftVersion = parchment_minecraft_version
+        }
+    }
+
+    runs {
+        configureEach {
+            // Named as Fabric's runs are, so the IDE lists them together.
+            ideName = "NeoForge ${it.name.capitalize()}"
+            systemProperty('neoforge.enabledGameTestNamespaces', providers.gradleProperty('mod_id').get())
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            logLevel = org.slf4j.event.Level.DEBUG
+        }
+
+        // run/<minecraft>/<loader>/<side> at the root, as in fabric/: run/
+        // is not in git, so every branch shares it, and versions and loaders
+        // must never mix mods or worlds.
+        client {
+            client()
+            gameDirectory = rootProject.file("run/${minecraft_version}/neoforge/client")
+        }
+
+        // A second player, to test two of them at one counter or table: run
+        // the server, then both clients, and join localhost from each.
+        clientAlt {
+            client()
+            gameDirectory = rootProject.file("run/${minecraft_version}/neoforge/clientAlt")
+            programArguments.addAll('--username', 'Dev2')
+        }
+
+        // To join from the client run, set online-mode=false in its
+        // server.properties: the client run has no account.
+        server {
+            server()
+            programArguments.add('--nogui')
+            gameDirectory = rootProject.file("run/${minecraft_version}/neoforge/server")
+        }
+
+        // ./gradlew :neoforge:runData writes into src/generated/resources,
+        // which ships with the NeoForge jar only.
+        data {
+            data()
+            gameDirectory = rootProject.file("run/${minecraft_version}/neoforge/data")
+            programArguments.addAll('--mod', mod_id, '--all',
+                    '--output', file('src/generated/resources/').absolutePath,
+                    // rootProject: inside a run, project() means a run
+                    // dependency, not a Gradle project.
+                    '--existing', rootProject.file('common/src/main/resources/').absolutePath)
+        }
+
+        // Starts a GameTestServer, runs every registered game test of the
+        // namespaces in neoforge.enabledGameTestNamespaces, then exits: for
+        // CI (./gradlew :neoforge:runGameTestServer). It crashes when the mod
+        // registers no game tests. In the other runs, /test runs them too.
+        gameTestServer {
+            type.set('gameTestServer')
+            gameDirectory = rootProject.file("run/${minecraft_version}/neoforge/gametest")
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+sourceSets.main.resources.srcDir('src/generated/resources')
+
+// For mods the dev runs need but the published jar must not depend on (a
+// recipe viewer, a mod to test compatibility with), as in the MDK. Unlike
+// runtimeOnly, nothing here ends up in the published metadata. Loom has the
+// same built in on Fabric (localRuntime, and modLocalRuntime on 1.21.x).
+// localRuntime "maven.modrinth:jei:<version>"
+configurations {
+    localRuntime
+    runtimeClasspath.extendsFrom localRuntime
+}
+
+dependencies {
+    // A recipe viewer and a block-info overlay, for the dev runs only.
+    localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+    localRuntime "curse.maven:jade-324717:8591319"
+}
+
+// Regenerates neoforge.mods.toml on every IDE sync, as the MDK does.
+neoForge.ideSyncTask tasks.named('generateModMetadata')
+
+// The mcgradleconventions loader attribute (see common/build.gradle).
+def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
+['apiElements', 'runtimeElements', 'sourcesElements', 'javadocElements'].each { variant ->
+    configurations.named(variant) {
+        attributes {
+            attribute(loaderAttribute, 'neoforge')
+        }
+    }
+}
+sourceSets.configureEach {
+    [it.compileClasspathConfigurationName, it.runtimeClasspathConfigurationName, it.getTaskName(null, 'jarJar')].each { variant ->
+        configurations.named(variant) {
+            attributes {
+                attribute(loaderAttribute, 'neoforge')
+            }
+        }
+    }
+}

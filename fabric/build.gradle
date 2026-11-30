@@ -1,0 +1,103 @@
+plugins {
+    id 'multiloader-loader'
+    id 'net.fabricmc.fabric-loom-remap'
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.layered {
+        officialMojangMappings()
+        parchment("org.parchmentmc.data:parchment-${parchment_minecraft_version}:${parchment_mappings_version}@zip")
+    }
+    modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    // Both bundled jar-in-jar, so a player on Fabric installs nothing but
+    // this mod. Where either is installed too, Fabric Loader loads the newer
+    // copy of it, and only that one.
+    //
+    // Fabric API whole rather than the modules this mod uses: Forge Config
+    // API Port depends on the fabric-api mod itself, which only the full jar
+    // provides. It adds some 2.5 MB.
+    include(modImplementation("net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"))
+    // The settings: NeoForge's config system, as NeoForge has it, with its
+    // files, the per-world copy and the Config screen.
+    include(modImplementation("fuzs.forgeconfigapiport:forgeconfigapiport-fabric:${forge_config_api_port_version}"))
+
+    // The Mods list and its Config button, in the dev runs only: players get
+    // it from CurseForge (a relation of the upload, see build.yml), and
+    // fabric.mod.json only recommends it, since it is client-only.
+    modLocalRuntime "maven.modrinth:modmenu:11.0.3"
+}
+
+loom {
+    // Applied automatically if the file exists; also list it in
+    // fabric.mod.json ("accessWidener": "examplemod.accesswidener"). It is
+    // the Fabric twin of common/'s META-INF/accesstransformer.cfg.
+    def aw = project(':common').file("src/main/resources/${mod_id}.accesswidener")
+    if (aw.exists()) {
+        accessWidenerPath = aw
+    }
+
+    runs {
+        // run/<minecraft>/<loader>/<side> at the root: run/ is not in git,
+        // so every branch shares it, and versions and loaders must never mix
+        // mods or worlds.
+        client {
+            client()
+            displayName = 'Fabric Client'
+            generateRunConfig = true
+            runDirectory = file("../run/${minecraft_version}/fabric/client")
+            // A fixed name, as NeoForge's run has. Without it vanilla makes
+            // one up on every launch ("Player" + 3 digits of the clock), so
+            // each run is a different player in the same world.
+            programArguments.addAll('--username', 'Dev')
+        }
+        // A second player, to test two of them at one counter or table: run
+        // the server, then both clients, and join localhost:25565 from each.
+        clientAlt {
+            client()
+            displayName = 'Fabric Client (Dev2)'
+            generateRunConfig = true
+            runDirectory = file("../run/${minecraft_version}/fabric/clientAlt")
+            programArguments.addAll('--username', 'Dev2')
+        }
+        server {
+            server()
+            displayName = 'Fabric Server'
+            generateRunConfig = true
+            runDirectory = file("../run/${minecraft_version}/fabric/server")
+            programArguments.add('--nogui')
+        }
+    }
+}
+
+// No refmap: Fabric runs on intermediary names outside the dev environment,
+// and Loom 1.13+ rewrites the mixin targets (common/'s too, compiled here)
+// straight into the remapped classes instead.
+
+// The mcgradleconventions loader attribute (see common/build.gradle). Loom's
+// remap configurations (modImplementation, modCompileOnly...) get it too:
+// they resolve dependencies of their own.
+def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
+['apiElements', 'runtimeElements', 'sourcesElements', 'javadocElements', 'includeInternal', 'modCompileClasspath'].each { variant ->
+    configurations.named(variant) {
+        attributes {
+            attribute(loaderAttribute, 'fabric')
+        }
+    }
+}
+sourceSets.configureEach {
+    [it.compileClasspathConfigurationName, it.runtimeClasspathConfigurationName].each { variant ->
+        configurations.named(variant) {
+            attributes {
+                attribute(loaderAttribute, 'fabric')
+            }
+        }
+    }
+}
+loom.remapConfigurations.configureEach {
+    configurations.named(it.name) {
+        attributes {
+            attribute(loaderAttribute, 'fabric')
+        }
+    }
+}

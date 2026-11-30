@@ -1,7 +1,9 @@
 # Economy Core
 
-A [NeoForge](https://neoforged.net/) 1.21.1 mod that gives a server an economy in credits,
-and a base other mods can build on: casinos, auction houses, bazaars.
+A Minecraft 1.21.1 mod for [NeoForge](https://neoforged.net/) and [Fabric](https://fabricmc.net/) that gives a
+server an economy in credits, and a base other mods can build on: casinos, auction houses,
+bazaars. On Fabric it brings [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api) and
+[Forge Config API Port](https://www.curseforge.com/minecraft/mc-mods/forge-config-api-port) inside its jar: nothing else to install.
 
 [Español](README_ES.md)
 
@@ -154,7 +156,8 @@ package, and only that package keeps its shape between releases.
   `Bank.enable(modId)` while it loads, and declares what it owes with `Bank.promise(...)` so
   staff withdrawals never dip into it.
 - **`TransactionType`**: register your own kinds of movement for the log with
-  `TransactionType.register(code, recoverable)` from your mod's constructor.
+  `TransactionType.register(code, recoverable)` while your mod loads: its constructor on
+  NeoForge, `onInitialize` on Fabric.
 - **`Staff`** and **`StaffRank`**: whether a player is staff, and whether an item is a staff
   key.
 - **`CreditFormat`**: credits written the way the rest of the mod writes them.
@@ -163,23 +166,34 @@ All of it is server-thread only.
 
 ### Depending on it
 
+From its Maven repository, with one artifact per loader, and `common` for a multiloader
+mod's shared code. The version names the Minecraft version too:
+
 ```gradle
 repositories {
-    maven { url = "https://cursemaven.com" }
+    maven { url = "https://arrivedbog593.github.io/maven" }
 }
 
 dependencies {
-    implementation "curse.maven:economy-core-1775541:<fileId>"
+    // NeoForge
+    implementation "com.github.arrivedbog593:economycore-neoforge:<version>+mc1.21.1"
+    // Fabric (Loom)
+    modImplementation "com.github.arrivedbog593:economycore-fabric:<version>+mc1.21.1"
 }
 ```
 
-Replace `<fileId>` with the file of the version you want: it is the number at the end of
+Or from CurseForge through [CurseMaven](https://cursemaven.com), with
+`curse.maven:economy-core-1775541:<fileId>`, where `<fileId>` is the number at the end of
 that file's page on CurseForge.
 
 ## Building
 
+One branch per Minecraft version (`NeoFabric/1.21.1`), with the shared code in `common/`
+and each loader's entry point and glue in `neoforge/` and `fabric/`. Gradle runs on Java 25
+(it downloads it if missing); the mod is compiled for Java 21.
+
 ```
-./gradlew build
+./gradlew build                 # neoforge/build/libs and fabric/build/libs
 ./gradlew publishToMavenLocal   # for mods that depend on it, during development
 ```
 

@@ -1,24 +1,35 @@
-# MacOS DS_Store files
+# Gradle
+.gradle/
+build/
+
+# IntelliJ IDEA: all of it is per machine, but the inspection profile,
+# which keeps the project free of warnings that do not apply to a mod
+.idea/*
+!.idea/inspectionProfiles/
+out/
+*.iml
+*.ipr
+*.iws
+
+# Eclipse / VS Code
+.classpath
+.project
+.settings/
+bin/
+.vscode/
+
+# macOS
 .DS_Store
 
-# Gradle cache folder
-.gradle
+# Game directories of the dev runs (run/<minecraft>/<loader>/<side>),
+# shared by every branch
+run/
+runs/
 
-# Gradle build folder
-build
-
-# IntelliJ
-out/
-.idea
-*.iml
-# mpeltonen/sbt-idea plugin
-.idea_modules/
-
-# virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
+# JVM crash logs
 hs_err_pid*
+replay_pid*
 
-# Common working directory
-run
-runServer
+# Local to this machine
 /.mcp.json
 /.lib/

@@ -1,0 +1,32 @@
+# Every placeholder comes from gradle.properties, already escaped for a
+# double-quoted string (see multiloader-loader.gradle): keep them inside "".
+# The mod id is written out where the IDE reads the file itself: in a table
+# name, where a placeholder is not valid TOML, and in the logo's path.
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="${mod_license}"
+issueTrackerURL="${mod_issues_url}"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+displayURL="${mod_homepage_url}"
+logoFile="economycore.png"
+credits="${mod_credits}"
+authors="${mod_authors}"
+description="${mod_description}"
+
+[[dependencies.economycore]]
+modId="neoforge"
+type="required"
+versionRange="${neo_version_range}"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.economycore]]
+modId="minecraft"
+type="required"
+versionRange="${minecraft_version_range}"
+ordering="NONE"
+side="BOTH"

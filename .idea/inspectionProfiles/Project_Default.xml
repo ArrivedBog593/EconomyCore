@@ -1,0 +1,14 @@
+<component name="InspectionProjectProfileManager">
+  <profile version="1.0">
+    <option name="myName" value="Project Default" />
+    <inspection_tool class="JvmTaintAnalysis" enabled="true" level="WARNING" enabled_by_default="true" />
+    <!-- Minecraft, MinecraftServer and Level are AutoCloseable, but the game
+         owns them: a mod that closed one would shut the world or the client
+         down. Every use of one was flagged. -->
+    <inspection_tool class="AutoCloseableResource" enabled="false" level="WARNING" enabled_by_default="false" />
+    <!-- The workflows pin each action by commit SHA (see build.yml), and the
+         IDE cannot read an action's inputs at a SHA, so it flagged every
+         `with:` parameter. -->
+    <inspection_tool class="UndefinedParamsPresent" enabled="false" level="WARNING" enabled_by_default="false" />
+  </profile>
+</component>

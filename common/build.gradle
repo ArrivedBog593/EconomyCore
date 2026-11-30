@@ -1,0 +1,102 @@
+// The code every loader shares. Compiled against plain Minecraft (NeoForm),
+// with no loader API on the classpath: using one by mistake here fails to
+// compile instead of failing on the other loader at runtime.
+plugins {
+    id 'multiloader-common'
+    id 'net.neoforged.moddev'
+}
+
+neoForge {
+    neoFormVersion = neo_form_version
+
+    // Applied automatically if the file exists. NeoForge reads it from
+    // META-INF/accesstransformer.cfg; Fabric needs the same changes as an
+    // access widener (see fabric/build.gradle).
+    def at = file('src/main/resources/META-INF/accesstransformer.cfg')
+    if (at.exists()) {
+        accessTransformers.from(at.absolutePath)
+    }
+
+    if (project.hasProperty('parchment_mappings_version')) {
+        parchment {
+            mappingsVersion = parchment_mappings_version
+            minecraftVersion = parchment_minecraft_version
+        }
+    }
+}
+
+dependencies {
+    // The settings (EconomyConfig, EconomyClientConfig) are NeoForge's
+    // ModConfigSpec on both loaders: NeoForge's own there, Forge Config API
+    // Port's copy of it on Fabric. This is that API alone, with NeoForge's
+    // names and nothing else of NeoForge, so common/ can build the specs.
+    compileOnly "fuzs.forgeconfigapiport:forgeconfigapiport-common-neoforgeapi:${forge_config_api_port_version}"
+
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+    testLogging {
+        events 'skipped', 'failed'
+        exceptionFormat = 'full'
+        showStandardStreams = false
+    }
+    // One line with the totals, once the whole run is over.
+    addTestListener(new TestListener() {
+        void beforeSuite(TestDescriptor suite) {
+        }
+
+        void afterSuite(TestDescriptor suite, TestResult result) {
+            if (suite.parent == null) {
+                println "Tests: ${result.testCount} | OK: ${result.successfulTestCount} | Failed: ${result.failedTestCount}"
+            }
+        }
+
+        void beforeTest(TestDescriptor test) {
+        }
+
+        void afterTest(TestDescriptor test, TestResult result) {
+        }
+    })
+}
+
+// What the loader modules pull in (see multiloader-loader.gradle).
+configurations {
+    commonJava {
+        canBeResolved = false
+        canBeConsumed = true
+    }
+    commonResources {
+        canBeResolved = false
+        canBeConsumed = true
+    }
+}
+
+artifacts {
+    commonJava sourceSets.main.java.sourceDirectories.singleFile
+    commonResources sourceSets.main.resources.sourceDirectories.singleFile
+}
+
+// The mcgradleconventions loader attribute: tells which loader each variant
+// and classpath is for, so Gradle never picks another loader's variant of a
+// dependency, and a mod depending on this one gets the right jar.
+def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
+['apiElements', 'runtimeElements', 'sourcesElements', 'javadocElements'].each { variant ->
+    configurations.named(variant) {
+        attributes {
+            attribute(loaderAttribute, 'common')
+        }
+    }
+}
+sourceSets.configureEach {
+    [it.compileClasspathConfigurationName, it.runtimeClasspathConfigurationName].each { variant ->
+        configurations.named(variant) {
+            attributes {
+                attribute(loaderAttribute, 'common')
+            }
+        }
+    }
+}

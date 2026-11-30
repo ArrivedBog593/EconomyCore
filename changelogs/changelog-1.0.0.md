@@ -1,0 +1,56 @@
+# Economy Core 1.0.0
+
+*NeoForge and Fabric 1.21.1 · unreleased*
+
+> **Now on Fabric too.** The same mod, the same worlds and the same config files, on NeoForge and on Fabric, from one codebase. And the API that other mods build on is frozen: from here on, 1.x only adds to it.
+
+## ⚠️ Important Notes
+
+- **Delete the old jar when updating.** The jars have new names, `economycore-neoforge-1.0.0+mc1.21.1.jar` and `economycore-fabric-1.0.0+mc1.21.1.jar`, so the new one does not replace `economycore-1.21.1-0.11.0-NeoForge.jar`: with both in `mods/`, NeoForge refuses to start
+- Worlds, balances and `economycore-server.toml` carry over unchanged
+- On Fabric there is nothing else to install: the jar brings [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api) and [Forge Config API Port](https://www.curseforge.com/minecraft/mc-mods/forge-config-api-port) inside it, and uses whichever copy is newer if either is installed too. Forge Config API Port gives Fabric the same config files NeoForge has, the per-world copy in `serverconfig/` included. With [Mod Menu](https://www.curseforge.com/minecraft/mc-mods/modmenu) installed, the Config button is there too
+- **For mod developers:** nothing in `com.github.arrivedbog593.economycore.api` changed shape. The registry of commitments that `Credits.commitments()` hands out can no longer be cleared by the mods it is handed to: `clear()` on it throws, as it would have freed every other mod's stakes. A commitment's key should start with your mod's id. A `switch` over `Settlement.Refusal` should keep a `default` branch, since more reasons may come. The mod is now published to its own Maven repository, one artifact per loader: see the README
+
+## ✨ New Features
+
+- **Fabric.** Everything the NeoForge version does, on Fabric: the bank, the exchange, the shop, the clerks, the merchant's pass, the purse on screen, the commands and the staff screens
+- **Amounts in thousands of millions.** Amounts take a `b`, as SkyBlock's do: `3b` is 3,000,000,000. The bank's amount field says so in its hint, and on hover what each letter means
+
+## 🐛 Bug Fixes
+
+- None
+
+## 📦 Dependencies
+
+- NeoForge: built against 21.1.267 (was 21.1.248); it accepts the same versions as before
+- Fabric: Fabric Loader 0.16.0 or newer. Fabric API 0.116.18 and Forge Config API Port 21.1.6 come inside the jar
+
+---
+
+<details>
+<summary><b>🇪🇸 Leer en español</b></summary>
+
+> **Ahora también en Fabric.** El mismo mod, los mismos mundos y los mismos archivos de configuración, en NeoForge y en Fabric, desde un solo código. Y la API sobre la que construyen otros mods queda congelada: de aquí en adelante, la 1.x solo le añade cosas.
+
+## ⚠️ Notas Importantes
+
+- **Borra el jar viejo al actualizar.** Los jars tienen nombres nuevos, `economycore-neoforge-1.0.0+mc1.21.1.jar` y `economycore-fabric-1.0.0+mc1.21.1.jar`, así que el nuevo no reemplaza a `economycore-1.21.1-0.11.0-NeoForge.jar`: con los dos en `mods/`, NeoForge no arranca
+- Los mundos, los saldos y `economycore-server.toml` se mantienen sin cambios
+- En Fabric no hay que instalar nada más: el jar trae dentro [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api) y [Forge Config API Port](https://www.curseforge.com/minecraft/mc-mods/forge-config-api-port), y usa la copia más nueva si alguno también está instalado. Forge Config API Port le da a Fabric los mismos archivos de configuración que tiene NeoForge, incluida la copia por mundo en `serverconfig/`. Con [Mod Menu](https://www.curseforge.com/minecraft/mc-mods/modmenu) instalado, también está el botón Config
+- **Para desarrolladores de mods:** nada en `com.github.arrivedbog593.economycore.api` cambió de forma. El registro de compromisos que entrega `Credits.commitments()` ya no puede vaciarlo un mod que lo recibe: `clear()` lanza una excepción, porque habría liberado las apuestas de todos los demás mods. La clave de un compromiso debería empezar con el id de tu mod. Un `switch` sobre `Settlement.Refusal` debería tener una rama `default`, porque pueden llegar más motivos. El mod ahora se publica en su propio repositorio Maven, un artefacto por loader: ver el README
+
+## ✨ Nuevas Características
+
+- **Fabric.** Todo lo que hace la versión de NeoForge, en Fabric: el banco, la casa de cambio, la tienda, los empleados, el pase de comerciante, el monedero en pantalla, los comandos y las pantallas del staff
+- **Cantidades en miles de millones.** Las cantidades aceptan una `b`, como en SkyBlock: `3b` son 3,000,000,000. El campo de cantidad del banco lo indica en su pista, y al pasar el ratón explica qué significa cada letra
+
+## 🐛 Correcciones
+
+- Ninguna
+
+## 📦 Dependencias
+
+- NeoForge: compilado contra la 21.1.267 (antes la 21.1.248); acepta las mismas versiones que antes
+- Fabric: Fabric Loader 0.16.0 o más nuevo. Fabric API 0.116.18 y Forge Config API Port 21.1.6 vienen dentro del jar
+
+</details>
