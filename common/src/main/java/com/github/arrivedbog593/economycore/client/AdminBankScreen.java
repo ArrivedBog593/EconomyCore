@@ -3,6 +3,7 @@ package com.github.arrivedbog593.economycore.client;
 import com.github.arrivedbog593.economycore.api.CreditFormat;
 import com.github.arrivedbog593.economycore.engine.BankLevels;
 import com.github.arrivedbog593.economycore.engine.CreditAccount;
+import com.github.arrivedbog593.economycore.engine.InterestTranches;
 import com.github.arrivedbog593.economycore.loader.Loader;
 import com.github.arrivedbog593.economycore.platform.SavingsLevels;
 import com.github.arrivedbog593.economycore.platform.menu.AdminBankMenu;
@@ -223,7 +224,8 @@ public class AdminBankScreen extends AbstractContainerScreen<AdminBankMenu> {
 
     /**
      * Readies a new level above the last: twice what it holds, a tenth of
-     * that to reach, the tranches it pays. Only a suggestion until saved.
+     * that to reach, and no tranches of its own, so it pays what the last
+     * does until some are typed in. Only a suggestion until saved.
      */
     private void suggestNew() {
         selected = NEW_LEVEL;
@@ -240,7 +242,6 @@ public class AdminBankScreen extends AbstractContainerScreen<AdminBankMenu> {
         name.setValue("level_" + (levels.size() + 1));
         cap.setValue(String.valueOf(holds));
         cost.setValue(String.valueOf(last.cap() / 10));
-        tranches.setValue(last.tranches() == null ? "" : last.tranches().toText());
     }
 
     private List<BankLevels.Level> levels() {
@@ -438,9 +439,18 @@ public class AdminBankScreen extends AbstractContainerScreen<AdminBankMenu> {
                 lines.add(Component.literal(" " + item.count() + " × ").append(stackOf(item).getHoverName())
                         .withStyle(ChatFormatting.GRAY));
             }
-            lines.add(level.tranches() == null
-                    ? text("tip.server_tranches").withStyle(ChatFormatting.GRAY)
-                    : text("tip.max_interest", CreditFormat.of(level.tranches().maxInterest())));
+            if (level.tranches() != null) {
+                lines.add(text("tip.adds", level.tranches().toText()).withStyle(ChatFormatting.GRAY));
+            } else {
+                lines.add(text(row == 0 ? "tip.server_tranches" : "tip.adds_none").withStyle(ChatFormatting.GRAY));
+            }
+            // What it pays all told: the server's tranches and what every level up to it adds.
+            AdminBankStatePayload state = ClientAdminBankState.state();
+            InterestTranches base = state == null ? null : state.base();
+            lines.add(base == null
+                    ? text("tip.base_unreadable").withStyle(ChatFormatting.RED)
+                    : text("tip.max_interest",
+                    CreditFormat.of(new BankLevels(levels).tranchesAt(row, base).maxInterest())));
             graphics.renderComponentTooltip(font, lines, mouseX, mouseY);
             return true;
         }

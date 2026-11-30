@@ -101,12 +101,11 @@ public record BankStatePayload(List<BankMovement> recent, long millisUntilIntere
         BankLevels levels = read.get();
         int place = levels.placeOf(storage.bankLevel(player));
         BankLevels.Level at = levels.level(place);
-        Next next = levels.next(place).map(level -> {
-            Optional<InterestTranches> pays = level.tranches() != null
-                    ? Optional.of(level.tranches()) : SavingsInterest.tranches();
-            return new Next(level.name(), level.cap(), level.credits(), level.items(),
-                    interestOn ? pays.map(InterestTranches::maxInterest).orElse(0L) : -1);
-        }).orElse(null);
+        Next next = levels.next(place).map(level -> new Next(level.name(), level.cap(), level.credits(),
+                level.items(), interestOn
+                        ? SavingsInterest.tranches()
+                                .map(base -> levels.tranchesAt(place + 1, base).maxInterest()).orElse(0L)
+                        : -1)).orElse(null);
         return new Level(at.name(), place, levels.levels().size(), at.cap(), next);
     }
 

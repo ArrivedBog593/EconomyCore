@@ -4,6 +4,9 @@ import com.github.arrivedbog593.economycore.platform.registry.EconomyEntities;
 import com.github.arrivedbog593.economycore.platform.registry.EconomyMenus;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -13,8 +16,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
-
-import java.util.Set;
 
 /**
  * The economy's client-only wiring, for each loader's client entry point to
@@ -30,13 +31,32 @@ import java.util.Set;
 public final class EconomyClient {
 
     /**
-     * Left out of the Config screen, on both loaders: the bank levels, whose
+     * Not edited in the Config screen, on both loaders: the bank levels, whose
      * lines are too long for its fields to show, and which the bank's own
      * settings window edits a level at a time, for the world that is open.
+     * The screen cannot leave out a whole section, so the levels' place in
+     * it says where they are edited instead of standing empty.
      */
-    public static final Set<String> KEPT_OFF_CONFIG_SCREEN = Set.of("bankLevels", "levels");
+    public static final String EDITED_IN_BANK = "levels";
 
     private EconomyClient() {
+    }
+
+    /** Where the bank levels are edited, for the Config screen's label and note alike. */
+    public static Component editedInBankTooltip() {
+        return Component.translatable("economycore.configuration.levels.in_bank.tooltip");
+    }
+
+    /** What stands in the Config screen in place of the bank levels: a greyed-out note. */
+    public static AbstractWidget editedInBankNote() {
+        Button note = Button.builder(Component.translatable("economycore.configuration.levels.in_bank"),
+                        button -> {
+                        })
+                .tooltip(Tooltip.create(editedInBankTooltip()))
+                .width(Button.DEFAULT_WIDTH)
+                .build();
+        note.active = false;
+        return note;
     }
 
     /** Takes a screen for a menu, the running loader's way. */

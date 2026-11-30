@@ -13,7 +13,7 @@ import com.github.arrivedbog593.economycore.loader.PayloadRegistrar;
  */
 public final class EconomyPayloads {
 
-    public static final String VERSION = "3";
+    public static final String VERSION = "4";
 
     private EconomyPayloads() {
     }

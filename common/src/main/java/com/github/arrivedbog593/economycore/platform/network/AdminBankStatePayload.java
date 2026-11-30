@@ -7,6 +7,7 @@ import com.github.arrivedbog593.economycore.loader.Loader;
 import com.github.arrivedbog593.economycore.loader.PayloadContext;
 import com.github.arrivedbog593.economycore.platform.BankSettings;
 import com.github.arrivedbog593.economycore.platform.EconomyData;
+import com.github.arrivedbog593.economycore.platform.SavingsInterest;
 import com.github.arrivedbog593.economycore.platform.SavingsLevels;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -14,6 +15,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,9 +34,11 @@ import java.util.Optional;
  * @param combatOnly  whether only deaths in combat cost it
  * @param readable    false if the levels in the config cannot be read, and so cannot be edited here
  * @param levels      the levels, from the first; empty for a bank with no limit
+ * @param base        the server's own tranches, which the levels build on, or null if they cannot be read
  */
 public record AdminBankStatePayload(boolean interestOn, int periodHours, int deathLoss, boolean combatOnly,
-                                    boolean readable, List<BankLevels.Level> levels)
+                                    boolean readable, List<BankLevels.Level> levels,
+                                    @Nullable InterestTranches base)
         implements CustomPacketPayload {
 
     public static final Type<AdminBankStatePayload> TYPE = new Type<>(
@@ -60,7 +64,8 @@ public record AdminBankStatePayload(boolean interestOn, int periodHours, int dea
                 data.deathLossPercent(),
                 data.deathLossCombatOnly(),
                 empty || levels.isPresent(),
-                levels.map(BankLevels::levels).orElse(List.of()));
+                levels.map(BankLevels::levels).orElse(List.of()),
+                SavingsInterest.tranches().orElse(null));
     }
 
     private static void write(RegistryFriendlyByteBuf buffer, AdminBankStatePayload payload) {
@@ -80,6 +85,11 @@ public record AdminBankStatePayload(boolean interestOn, int periodHours, int dea
                 buffer.writeVarInt(cost.count());
             }
             buffer.writeUtf(level.tranches() == null ? "" : level.tranches().toText());
+        }
+        // Present or not apart from the text: no tranches at all is "" too.
+        buffer.writeBoolean(payload.base != null);
+        if (payload.base != null) {
+            buffer.writeUtf(payload.base.toText());
         }
     }
 
@@ -104,7 +114,13 @@ public record AdminBankStatePayload(boolean interestOn, int periodHours, int dea
             levels.add(new BankLevels.Level(name, cap, credits, items,
                     tranches.isEmpty() ? null : InterestTranches.parse(List.of(tranches.split(","))).orElse(null)));
         }
-        return new AdminBankStatePayload(interestOn, periodHours, deathLoss, combatOnly, readable, levels);
+        InterestTranches base = null;
+        if (buffer.readBoolean()) {
+            String text = buffer.readUtf();
+            base = text.isEmpty() ? new InterestTranches(List.of())
+                    : InterestTranches.parse(List.of(text.split(","))).orElse(null);
+        }
+        return new AdminBankStatePayload(interestOn, periodHours, deathLoss, combatOnly, readable, levels, base);
     }
 
     public static void handleOnClient(AdminBankStatePayload payload, PayloadContext context) {

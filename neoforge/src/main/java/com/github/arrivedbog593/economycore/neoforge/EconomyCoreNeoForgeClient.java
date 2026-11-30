@@ -4,6 +4,7 @@ import com.github.arrivedbog593.economycore.EconomyCore;
 import com.github.arrivedbog593.economycore.client.EconomyClient;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -37,8 +38,10 @@ public final class EconomyCoreNeoForgeClient {
 
     public EconomyCoreNeoForgeClient(IEventBus modEventBus, ModContainer container) {
         container.registerExtensionPoint(IConfigScreenFactory.class, (mod, parent) -> new ConfigurationScreen(
-                mod, parent, (context, key, element) ->
-                EconomyClient.KEPT_OFF_CONFIG_SCREEN.contains(key) ? null : element));
+                mod, parent, (context, key, element) -> !EconomyClient.EDITED_IN_BANK.equals(key) ? element
+                : new ConfigurationScreen.ConfigurationSectionScreen.Element(
+                        Component.translatable("economycore.configuration.levels"),
+                        EconomyClient.editedInBankTooltip(), EconomyClient.editedInBankNote(), false)));
 
         modEventBus.addListener(RegisterMenuScreensEvent.class,
                 event -> EconomyClient.registerScreens(new EconomyClient.Screens() {

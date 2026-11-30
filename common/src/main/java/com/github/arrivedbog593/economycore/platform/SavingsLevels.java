@@ -111,12 +111,16 @@ public final class SavingsLevels {
     }
 
     /**
-     * The interest this player's bank pays: its level's, or the server's
-     * own tranches for a level that sets none, or with no levels at all.
+     * The interest this player's bank pays: the server's own tranches with
+     * what each level up to theirs adds, or the server's alone with no levels
+     * at all. Empty if the server's cannot be read, since every level builds
+     * on them.
      */
     public static Optional<InterestTranches> tranchesOf(CreditStorage storage, UUID player) {
-        Optional<InterestTranches> own = levelOf(storage, player).map(BankLevels.Level::tranches);
-        return own.isPresent() ? own : SavingsInterest.tranches();
+        Optional<BankLevels> read = levels();
+        return SavingsInterest.tranches().map(base -> read
+                .map(levels -> levels.tranchesAt(levels.placeOf(storage.bankLevel(player)), base))
+                .orElse(base));
     }
 
     /**

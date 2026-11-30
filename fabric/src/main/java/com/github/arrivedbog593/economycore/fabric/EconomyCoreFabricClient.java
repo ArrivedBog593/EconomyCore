@@ -18,6 +18,7 @@ import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
@@ -85,7 +86,9 @@ public final class EconomyCoreFabricClient implements ClientModInitializer {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> EconomyClient.onLoggingOut());
 
         ConfigScreenFactoryRegistry.INSTANCE.register(EconomyCore.MOD_ID, (mod, parent) -> new ConfigurationScreen(
-                mod, parent, (context, key, element) ->
-                EconomyClient.KEPT_OFF_CONFIG_SCREEN.contains(key) ? null : element));
+                mod, parent, (context, key, element) -> !EconomyClient.EDITED_IN_BANK.equals(key) ? element
+                : new ConfigurationScreen.ConfigurationSectionScreen.Element(
+                        Component.translatable("economycore.configuration.levels"),
+                        EconomyClient.editedInBankTooltip(), EconomyClient.editedInBankNote(), false)));
     }
 }

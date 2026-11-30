@@ -82,6 +82,9 @@ banquero, con créditos del banco y bloques de oro del inventario (los costes de
 un bloque de oro por cada uno encantado). Los depósitos se paran en el límite de la cuenta, y
 el interés también. `bankLevels.levels` fija los niveles, lo que cuestan y su interés: solo
 créditos, solo objetos, o ambos. Vacío, los bancos no tienen límite.
+El interés se acumula de nivel en nivel: el primero paga `interest.tranches`, y cada nivel paga
+lo mismo que el de abajo más los tramos que añade, así que un nivel puesto en medio pasa los
+suyos a todos los de arriba.
 El staff cambia todo esto desde dentro del juego: la llave de staff en un banquero o un cajero
 abre los ajustes del banco, con el interés, lo que cuesta morir y los niveles, cada uno con su
 nombre, límite, coste e interés, y los objetos que cuesta puestos en una casilla como en la
@@ -162,8 +165,8 @@ mundo sigue la configuración; `/economycore banksettings useconfig` hace que vu
 | `players.welcomeBalance` | `0` | Créditos con los que empieza un jugador la primera vez que entra al mundo |
 | `interest.enabled` | `false` | Paga interés por lo que los jugadores guardan en el banco |
 | `interest.periodHours` | `31` | Cada cuántas horas reales se paga |
-| `interest.tranches` | `["10000000:2", "15000000:1"]` | Cada tramo del saldo y lo que rinde, como `"hasta:porcentaje"`; por encima del último, nada |
-| `bankLevels.levels` | los siete de SkyBlock | Los niveles de una cuenta del banco: `"nombre; cap=...; cost=...; items=minecraft:gold_block*5; tranches=..."` |
+| `interest.tranches` | `["10000000:2", "15000000:1"]` | Cada tramo del saldo y lo que rinde, como `"hasta:porcentaje"`; por encima del último, nada. Lo que paga el primer nivel del banco, y la base de todos |
+| `bankLevels.levels` | los siete de SkyBlock | Los niveles de una cuenta del banco: `"nombre; cap=...; cost=...; items=minecraft:gold_block*5; tranches=..."`, con solo los tramos que añade cada nivel; uno que acaba donde acaba uno heredado lo reemplaza |
 | `pass.durationHours` | `96` | Cuántas horas reales dura un pase de mercader |
 
 Las de cada jugador, en `config/economycore-client.toml`:

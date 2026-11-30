@@ -72,6 +72,9 @@ next level is bought at the banker's Upgrades tab, with credits from the bank an
 from the inventory (SkyBlock's costs, with a gold block for each enchanted one). Deposits stop
 at the account's limit, and so does interest. `bankLevels.levels` sets the levels, their
 costs and their interest; credits only, items only, or both. Empty, banks have no limit.
+Interest builds up level by level: the first pays `interest.tranches`, and each level pays what
+the one below it does plus the tranches it adds, so a level put in between passes its own on to
+every level above it.
 Staff change all of it from inside the game: a staff key on a banker or an ATM opens the
 bank's settings, with interest, what dying costs, and the levels, each with its name, limit,
 cost and interest, and the items it costs put in a slot as the shop's are. What it changes is
@@ -151,8 +154,8 @@ config; `/economycore banksettings useconfig` makes it follow the config again.
 | `players.welcomeBalance` | `0`     | Credits a player starts with the first time they join the world     |
 | `interest.enabled`       | `false` | Pay interest on what players keep in the bank                       |
 | `interest.periodHours`   | `31`    | How many real hours apart it is paid                                |
-| `interest.tranches`      | `["10000000:2", "15000000:1"]` | Each slice of a balance and its rate, as `"upTo:percent"`; nothing above the last |
-| `bankLevels.levels`      | SkyBlock's seven | The levels of a bank account: `"name; cap=...; cost=...; items=minecraft:gold_block*5; tranches=..."` |
+| `interest.tranches`      | `["10000000:2", "15000000:1"]` | Each slice of a balance and its rate, as `"upTo:percent"`; nothing above the last. What the first bank level pays, and every level builds on |
+| `bankLevels.levels`      | SkyBlock's seven | The levels of a bank account: `"name; cap=...; cost=...; items=minecraft:gold_block*5; tranches=..."`, with only the tranches each level adds; one ending where an inherited one ends takes its place |
 | `pass.durationHours`     | `96`    | How many real hours a merchant's pass lasts                         |
 
 Each player's own, in `config/economycore-client.toml`:

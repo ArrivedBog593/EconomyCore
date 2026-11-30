@@ -18,6 +18,11 @@ import java.util.Set;
  * credits only, items only, or both. A level's credits never cost more than
  * the level before it holds, or nobody could ever afford it from the bank.
  * <p>
+ * Interest builds up the same way: the server's own tranches are the base,
+ * and each level pays what the one below it pays plus the tranches it adds
+ * (see {@link #tranchesAt}). A level set between two others passes what it
+ * adds on to every level above it.
+ * <p>
  * Items are kept as their ids, written as text, so this stays free of
  * Minecraft; the platform looks them up.
  *
@@ -47,7 +52,8 @@ public record BankLevels(List<Level> levels) {
      * @param cap      the most its bank may hold
      * @param credits  what reaching it costs, from the bank; zero for nothing
      * @param items    what else reaching it costs, from the inventory
-     * @param tranches the interest it pays, or null for the server's own tranches
+     * @param tranches the tranches it adds to those of the levels below it,
+     *                 or null to pay just what the level below it pays
      */
     public record Level(String name, long cap, long credits, List<ItemCost> items, InterestTranches tranches) {
         public Level {
@@ -66,9 +72,9 @@ public record BankLevels(List<Level> levels) {
 
     /**
      * A level as a config line, from its parts, leaving out what is not
-     * asked for: no cost, no items, the server's own tranches.
+     * asked for: no cost, no items, no tranches of its own.
      *
-     * @param tranches as {@link InterestTranches#toText}, or empty for the server's own
+     * @param tranches the ones it adds, as {@link InterestTranches#toText}, or empty for none
      */
     public static String line(String name, long cap, long credits, List<ItemCost> items, String tranches) {
         StringBuilder line = new StringBuilder(name).append("; cap=").append(cap);
@@ -155,6 +161,25 @@ public record BankLevels(List<Level> levels) {
         return new Reached(level.name(), level.cap());
     }
 
+    /**
+     * The interest a level pays: the base, then what each level up to it
+     * adds, in order, a later tranche ending where an earlier one does taking
+     * its place (see {@link InterestTranches#plus}).
+     *
+     * @param index the level's place, kept in range as {@link #level} keeps it
+     * @param base  the server's own tranches, which the first level builds on
+     */
+    public InterestTranches tranchesAt(int index, InterestTranches base) {
+        InterestTranches pays = base;
+        for (int i = 0; i <= clamp(index); i++) {
+            InterestTranches added = levels.get(i).tranches();
+            if (added != null) {
+                pays = pays.plus(added);
+            }
+        }
+        return pays;
+    }
+
     /** The place of the level with this name, or -1. */
     public int indexOf(String name) {
         for (int i = 0; i < levels.size(); i++) {
@@ -167,13 +192,14 @@ public record BankLevels(List<Level> levels) {
 
     /**
      * Reads levels written one to a line, as
-     * {@code "gold; cap=100000000; cost=5000000; items=minecraft:gold_block*1; tranches=10000000:2,20000000:1"}.
+     * {@code "gold; cap=100000000; cost=5000000; items=minecraft:gold_block*1; tranches=20000000:1"}.
      * <p>
      * Only the name and {@code cap} are needed. {@code cost} and {@code items}
      * are what reaching the level costs, and are ignored on the first; items
      * go apart with commas, each with {@code *count} or one of it.
-     * {@code tranches} are written as {@code interest.tranches} are, apart
-     * with commas, and left out mean the server's own.
+     * {@code tranches} are the ones the level adds to those below it, written
+     * as {@code interest.tranches} are, apart with commas; left out, it adds
+     * none.
      * <p>
      * A cost above what the level before holds is brought down to it, and
      * said so in {@code warnings}.

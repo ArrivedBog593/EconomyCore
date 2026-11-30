@@ -114,9 +114,9 @@ public final class SavingsInterest {
 
     private static Payment pay(MinecraftServer server) {
         if (tranches().isEmpty()) {
-            // Levels may set their own, but a typo here should not go unsaid.
-            LOGGER.warn("[Economy] interest.tranches in the server config cannot be read; savers on a "
-                    + "bank level with no tranches of its own were paid nothing. Each line must look like "
+            // Every bank level builds on them, so nobody can be paid.
+            LOGGER.warn("[Economy] interest.tranches in the server config cannot be read, and every bank "
+                    + "level builds on them: nobody was paid interest. Each line must look like "
                     + "\"10000000:2\".");
         }
         CreditStorage storage = CreditStorage.get(server);

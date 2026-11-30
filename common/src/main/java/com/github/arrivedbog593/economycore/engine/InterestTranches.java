@@ -10,6 +10,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.TreeMap;
 
 /**
  * Interest on savings, paid by tranches: each slice of a balance earns its
@@ -68,6 +69,28 @@ public record InterestTranches(List<Tranche> tranches) {
             from = tranche.upTo();
         }
         return earned;
+    }
+
+    /**
+     * These tranches with others added: each of {@code added} slots in by
+     * its upper bound, and one ending where one of these ends takes its
+     * place, so a rate can be raised, lowered or set to nothing.
+     * <p>
+     * Added to "10,000,000 at 2% and up to 15,000,000 at 1%", "20,000,000 at
+     * 1%" pays 1% from ten to twenty million, as "up to 20,000,000 at 1%"
+     * alone in place of the second would.
+     */
+    public InterestTranches plus(InterestTranches added) {
+        TreeMap<Long, Long> byEnd = new TreeMap<>();
+        for (Tranche tranche : tranches) {
+            byEnd.put(tranche.upTo(), tranche.rate());
+        }
+        for (Tranche tranche : added.tranches()) {
+            byEnd.put(tranche.upTo(), tranche.rate());
+        }
+        List<Tranche> merged = new ArrayList<>(byEnd.size());
+        byEnd.forEach((upTo, rate) -> merged.add(new Tranche(upTo, rate)));
+        return new InterestTranches(merged);
     }
 
     /** The most one payment can be: what a balance at the top of the last tranche earns. */

@@ -104,7 +104,8 @@ public final class EconomyConfig {
                         "pays 2% on the first 10,000,000 and 1% on what lies between that and 15,000,000;",
                         "anything above the last slice earns nothing, which caps every payment. Rates may",
                         "have decimals, such as \"1000000:0.5\". If any line cannot be read, nothing is paid.",
-                        "Used for bank levels that set no tranches of their own, and with no levels at all.")
+                        "This is what the first bank level pays, and what every level above it builds on;",
+                        "with no levels at all, it is what every bank pays.")
                 .defineListAllowEmpty("tranches", List.of("10000000:2", "15000000:1"), () -> "1000:1",
                         line -> line instanceof String);
         builder.pop();
@@ -116,26 +117,26 @@ public final class EconomyConfig {
                         "from the inventory.",
                         "  name; cap=<most it holds>; cost=<credits>; items=<item>*<count>,...; tranches=<as above>",
                         "Only the name (lowercase) and cap are needed. Leave out cost or items to ask for",
-                        "nothing of that kind; tranches left out use interest.tranches. A cost is never more than",
-                        "the level before holds. Rename a level and players on it drop to the one now in its place.",
+                        "nothing of that kind. A cost is never more than the level before holds.",
+                        "Interest builds up: the first level pays interest.tranches, and each level pays what",
+                        "the one below it pays plus the tranches it adds. One ending where an inherited one ends",
+                        "takes its place (\":0\" ends it). Leave tranches out to add none. A level put between two",
+                        "others passes what it adds on to every level above it.",
+                        "Rename a level and players on it drop to the one now in its place.",
                         "Leave the list empty for a bank with no limit. If any line cannot be read, the bank",
                         "has no limit and the log says why.")
                 .defineListAllowEmpty("levels", List.of(
-                        "starter; cap=50000000; tranches=10000000:2,15000000:1",
-                        "gold; cap=100000000; cost=5000000; items=minecraft:gold_block*1;"
-                                + " tranches=10000000:2,20000000:1",
-                        "deluxe; cap=250000000; cost=10000000; items=minecraft:gold_block*5;"
-                                + " tranches=10000000:2,20000000:1,30000000:0.5",
+                        "starter; cap=50000000",
+                        "gold; cap=100000000; cost=5000000; items=minecraft:gold_block*1; tranches=20000000:1",
+                        "deluxe; cap=250000000; cost=10000000; items=minecraft:gold_block*5; tranches=30000000:0.5",
                         "super_deluxe; cap=500000000; cost=25000000; items=minecraft:gold_block*20;"
-                                + " tranches=10000000:2,20000000:1,30000000:0.5,50000000:0.2",
+                                + " tranches=50000000:0.2",
                         "premier; cap=1000000000; cost=50000000; items=minecraft:gold_block*50;"
-                                + " tranches=10000000:2,20000000:1,30000000:0.5,50000000:0.2,160000000:0.1",
+                                + " tranches=160000000:0.1",
                         "luxurious; cap=6000000000; cost=100000000; items=minecraft:gold_block*100;"
-                                + " tranches=10000000:2,20000000:1,30000000:0.5,50000000:0.2,160000000:0.1,"
-                                + "5160000000:0.01",
+                                + " tranches=5160000000:0.01",
                         "palatial; cap=60000000000; cost=200000000; items=minecraft:gold_block*200;"
-                                + " tranches=10000000:2,20000000:1,30000000:0.5,50000000:0.2,160000000:0.1,"
-                                + "5160000000:0.01,55160000000:0.001"),
+                                + " tranches=55160000000:0.001"),
                         () -> "starter; cap=1000000", line -> line instanceof String);
         builder.pop();
         builder.push("pass");
