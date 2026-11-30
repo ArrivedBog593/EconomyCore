@@ -1,5 +1,7 @@
 package com.github.arrivedbog593.economycore.api;
 
+import com.github.arrivedbog593.economycore.platform.Commitments;
+
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -40,46 +42,21 @@ import java.util.UUID;
  * with the mod's id: {@code "tablegames:table@10,64,-3"}. Two mods using the
  * same key would release each other's promises.
  * <p>
- * Pure Java, no Minecraft. Not thread-safe; server thread only.
+ * Plain bookkeeping, with nothing of Minecraft in it. Not thread-safe;
+ * server thread only.
  */
 @SuppressWarnings("unused") // The API: what other mods call, so not always this one.
 public final class PlayerCommitments {
 
-    /**
-     * A registry shared among mods, and the one way to wipe it.
-     *
-     * @param registry what every mod reports into and reads; its {@link #clear} refuses
-     * @param wipe     empties it, for whoever made it and nobody it was handed to
-     */
-    public record Shared(PlayerCommitments registry, Runnable wipe) {
-    }
-
     /** Per player, what each holder says they have promised it. */
     private final Map<UUID, Map<String, Long>> committed = new HashMap<>();
 
-    /** Whether this is a shared registry, which no mod it is handed to may wipe. */
-    private final boolean shared;
-
-    /** A registry of one's own, which its owner may {@link #clear}: for a sandbox, or a test. */
-    public PlayerCommitments() {
-        this(false);
-    }
-
-    private PlayerCommitments(boolean shared) {
-        this.shared = shared;
-    }
-
     /**
-     * A registry to share among mods, as the server's is.
-     * <p>
-     * Its {@link #clear} refuses, so that no mod handed it can wipe every
-     * other mod's promises — and with them what keeps a player from staking
-     * credits at one table and spending them again at the shop. Whoever makes
-     * it keeps {@link Shared#wipe}, for when the server starts and stops.
+     * A registry of one's own, which its owner may {@link #clear}: for a
+     * sandbox, or a test. The server's, which every mod shares, is
+     * {@link Credits#commitments()}.
      */
-    public static Shared shared() {
-        PlayerCommitments registry = new PlayerCommitments(true);
-        return new Shared(registry, registry.committed::clear);
+    public PlayerCommitments() {
     }
 
     /**
@@ -180,13 +157,18 @@ public final class PlayerCommitments {
 
     /**
      * Wipes a registry of one's own.
+     * <p>
+     * Not the server's, from {@link Credits#commitments()}: wiping it would
+     * free every other mod's promises too, and with them what keeps a player
+     * from staking credits at one table and spending them again at the shop.
+     * EconomyCore wipes that one itself, when the server starts and stops.
      *
-     * @throws UnsupportedOperationException on a {@link #shared} registry, such
-     *                                       as the server's, which only its maker wipes
+     * @throws UnsupportedOperationException on the server's registry
      */
     public void clear() {
-        if (shared) {
-            throw new UnsupportedOperationException("A shared registry is wiped by whoever made it, not by the mods it is handed to");
+        if (this == Commitments.players() && !Commitments.wiping()) {
+            throw new UnsupportedOperationException(
+                    "The server's commitments are shared by every mod: release your own instead of clearing them");
         }
         committed.clear();
     }

@@ -22,9 +22,11 @@ import java.util.UUID;
  */
 public final class Commitments {
 
-    /** Handed to every mod, which cannot wipe it; only this class can. */
-    private static final PlayerCommitments.Shared SHARED = PlayerCommitments.shared();
-    private static final PlayerCommitments PLAYERS = SHARED.registry();
+    /** Handed to every mod, which cannot clear it: only {@link #wipe} can. */
+    private static final PlayerCommitments PLAYERS = new PlayerCommitments();
+
+    /** Set while {@link #wipe} runs, the one time {@link PlayerCommitments#clear} lets it be cleared. */
+    private static boolean wiping;
 
     private Commitments() {
     }
@@ -35,7 +37,17 @@ public final class Commitments {
 
     /** Forgets every promise, for a server that is starting or stopping. */
     public static void wipe() {
-        SHARED.wipe().run();
+        wiping = true;
+        try {
+            PLAYERS.clear();
+        } finally {
+            wiping = false;
+        }
+    }
+
+    /** Whether the registry is being wiped by {@link #wipe}, for {@link PlayerCommitments#clear}. */
+    public static boolean wiping() {
+        return wiping;
     }
 
     /** What this player may spend without touching anything they promised. */

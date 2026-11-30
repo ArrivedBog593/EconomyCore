@@ -9,6 +9,11 @@ plugins {
 neoForge {
     neoFormVersion = neo_form_version
 
+    // Minecraft for the tests too, which otherwise compile against it and
+    // cannot load it: ApiSignatureTest reads the API's signatures, and those
+    // name Minecraft's classes.
+    addModdingDependenciesTo(sourceSets.test)
+
     // Applied automatically if the file exists. NeoForge reads it from
     // META-INF/accesstransformer.cfg; Fabric needs the same changes as an
     // access widener (see fabric/build.gradle).
@@ -44,6 +49,10 @@ test {
         exceptionFormat = 'full'
         showStandardStreams = false
     }
+    // ./gradlew :common:test -PupdateApiSignature writes the API's signature
+    // file again, once a change to the api package is meant (ApiSignatureTest).
+    systemProperty('economycore.updateApiSignature',
+            providers.gradleProperty('updateApiSignature').isPresent().toString())
     // One line with the totals, once the whole run is over.
     addTestListener(new TestListener() {
         void beforeSuite(TestDescriptor suite) {

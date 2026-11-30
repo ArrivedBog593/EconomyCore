@@ -20,10 +20,16 @@
  * million credits, and always will: being a constant, it is compiled into the
  * mods that read it.
  * <p>
+ * From 1.0.0 on, this package keeps semantic versioning's promise: a 1.x
+ * release only adds to it. Nothing here is removed, renamed or given another
+ * signature before 2.0; what is to go is marked {@code @Deprecated} first,
+ * and keeps working until then. A test holds the package to its recorded
+ * signature, so a change cannot slip into a release unnoticed.
+ * <p>
  * Everything outside this package — {@code engine}, {@code platform},
- * {@code client} — is EconomyCore's own and may change in any release,
- * however public its classes are. A mod that reaches past this package may
- * break on the next update; ask for what is missing here instead.
+ * {@code client}, {@code loader} — is EconomyCore's own and may change in
+ * any release, however public its classes are. A mod that reaches past this
+ * package may break on the next update; ask for what is missing here instead.
  * <p>
  * Server thread only, like the economy itself.
  */

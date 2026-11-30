@@ -1,5 +1,6 @@
 package com.github.arrivedbog593.economycore.api;
 
+import com.github.arrivedbog593.economycore.platform.Commitments;
 import org.junit.jupiter.api.Test;
 
 import java.util.UUID;
@@ -173,16 +174,25 @@ class PlayerCommitmentsTest {
     }
 
     @Test
-    void aSharedRegistryCannotBeWipedByTheModsItIsHandedTo() {
+    void theServersRegistryCannotBeWipedByTheModsItIsHandedTo() {
         // Wiping the server's would free every stake on every table, and let
         // a player spend at the shop what they had already bet.
-        PlayerCommitments.Shared shared = PlayerCommitments.shared();
-        shared.registry().commit(ALICE, TABLE, 400);
+        PlayerCommitments server = Credits.commitments();
+        server.commit(ALICE, TABLE, 400);
 
-        assertThrows(UnsupportedOperationException.class, () -> shared.registry().clear());
-        assertEquals(400, shared.registry().committedBy(ALICE));
+        assertThrows(UnsupportedOperationException.class, server::clear);
+        assertEquals(400, server.committedBy(ALICE));
 
-        shared.wipe().run();
-        assertEquals(0, shared.registry().playerCount());
+        // EconomyCore's own wipe, when the server starts and stops, still does.
+        Commitments.wipe();
+        assertEquals(0, server.playerCount());
+    }
+
+    @Test
+    void aRegistryOfOnesOwnCanBeCleared() {
+        PlayerCommitments own = new PlayerCommitments();
+        own.commit(ALICE, TABLE, 400);
+        own.clear();
+        assertEquals(0, own.playerCount());
     }
 }

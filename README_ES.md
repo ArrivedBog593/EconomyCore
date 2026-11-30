@@ -85,8 +85,8 @@ créditos, solo objetos, o ambos. Vacío, los bancos no tienen límite.
 El staff cambia todo esto desde dentro del juego: la llave de staff en un banquero o un cajero
 abre los ajustes del banco, con el interés, lo que cuesta morir y los niveles, cada uno con su
 nombre, límite, coste e interés, y los objetos que cuesta puestos en una casilla como en la
-tienda. Lo que cambia se escribe en la configuración del servidor, así que el archivo y la
-ventana siempre coinciden.
+tienda. Lo que cambia se guarda con el mundo
+abierto (ver Configuración).
 
 Un **pase de mercader**, como la booster cookie de SkyBlock, se gasta a cambio de 96 horas
 reales de privilegios (cuentan aunque el jugador no esté; usar otro suma a lo que queda):
@@ -111,21 +111,46 @@ cuántas veces al día puede comprarlo cada jugador.
 | `/credits balance <jugador>` | administradores del staff, operadores | El saldo de cualquiera, conectado o no |
 | `/credits give / take / set` | administradores del staff, operadores | Cambia un monedero; `bank` al final para el banco |
 | `/credits banklevel <jugador>` | administradores del staff, operadores | Ve o cambia el nivel de un banco, sin cobrar |
-| `/economycore interest pay` | operadores | Paga el interés ahora y empieza el periodo de nuevo |
-| `/economycore pass give / clear` | operadores | Da un pase sin el objeto, o lo termina |
-| `/economycore help` | todos | Todos los comandos que puedes usar, con una línea sobre cada uno |
+| `/economycore help [página]` | todos | Todos los comandos que puedes usar, con una línea sobre cada uno |
 
-`/economycore` también cubre los precios (`values`), el recargo de recompra (`spread`), lo que
-pierden los jugadores del monedero al morir (`deathloss`, desactivado por defecto, y
-`deathloss combat true` para que solo cuesten las muertes a manos de un mob o un jugador), la tienda
-(`shop`, con `enable`, `disable`, `stock`, `restock`, `limit` e `info` para cada artículo), el
-banco del servidor (`bank`) y la lista de staff (`staff`).
-`/economycore help` los muestra a quien pueda usarlos.
+Para administrar la economía, dentro de `/economycore`. El staff hace casi todo lo mismo desde
+las ventanas que abre una llave de staff.
+
+| Comando | Quién | Qué hace |
+|---|---|---|
+| `values set <créditos>` | operadores | Pone precio en la casa de cambio al objeto que tienes en la mano |
+| `values remove <objeto>` | operadores | Hace que la casa de cambio deje de aceptar un objeto |
+| `values list [página]` | operadores | Todos los objetos con precio |
+| `values check` | operadores | Comprueba todos los precios contra las recetas de crafteo |
+| `spread [porcentaje]` | operadores | Ve o cambia el recargo de recompra de la casa de cambio |
+| `shop add <precio>` | operadores | Pone a la venta el objeto que tienes en la mano, tal como está |
+| `shop remove <artículo>` | operadores | Quita un artículo de la tienda |
+| `shop price <artículo> <precio>` | operadores | Cambia el precio de un artículo |
+| `shop enable <artículo>`, `shop disable <artículo>` | operadores | Pone un artículo a la venta, o lo deja en la ventana sin vender |
+| `shop stock <artículo> <cantidad \| unlimited>` | operadores | Da a un artículo existencias que se agotan, o ninguna |
+| `shop restock <artículo> <horas \| now>` | operadores | Repone las existencias cada tantas horas reales (`0`: nunca), o ahora |
+| `shop limit <artículo> <porDía>` | operadores | Cuántas veces al día puede comprarlo cada jugador (`0`: sin límite) |
+| `shop info <artículo>`, `shop list [página]` | operadores | Las condiciones de un artículo, o todos los artículos |
+| `deathloss [porcentaje]` | operadores | Ve o cambia la parte del monedero que se pierde al morir (`0`: desactivado) |
+| `deathloss combat <true \| false>` | operadores | Que solo cuesten las muertes a manos de un mob o un jugador |
+| `interest pay` | operadores | Paga el interés ahora y empieza el periodo de nuevo |
+| `banksettings useconfig` | operadores | Descarta los ajustes del banco propios de este mundo y vuelve a seguir la configuración |
+| `pass give <jugadores> [segundos]` | operadores | Da un pase de mercader sin el objeto, como `/effect` da una poción |
+| `pass clear <jugadores>` | operadores | Termina un pase |
+| `bank`, `bank add / take / set <cantidad>` | administradores del staff, operadores | Ve el banco del servidor, o lo cambia |
+| `staff add <jugador> <moderator \| admin>` | operadores | Añade a un jugador a la lista de staff, o le cambia el rango |
+| `staff remove <jugador>`, `staff list` | operadores | Quita a un jugador de la lista, o la muestra |
+| `staff key` | cualquiera de la lista de staff | Una llave de staff nueva, para reemplazar una perdida |
 
 ## Configuración
 
 `config/economycore-server.toml`. Una copia en la carpeta `serverconfig` de un mundo la
-reemplaza para ese mundo.
+reemplaza para ese mundo. También se puede cambiar en el juego: Mods → Economy Core → Config en
+NeoForge, y lo mismo con [Mod Menu](https://www.curseforge.com/minecraft/mc-mods/modmenu) en Fabric.
+
+La ventana de ajustes del banco (una llave de staff en un banquero o un cajero) cambia el interés,
+lo que cuesta morir y los niveles del banco solo para el mundo abierto. Mientras no lo haga, el
+mundo sigue la configuración; `/economycore banksettings useconfig` hace que vuelva a seguirla.
 
 | Opción | Por defecto | Qué hace |
 |---|---|---|
@@ -140,6 +165,13 @@ reemplaza para ese mundo.
 | `interest.tranches` | `["10000000:2", "15000000:1"]` | Cada tramo del saldo y lo que rinde, como `"hasta:porcentaje"`; por encima del último, nada |
 | `bankLevels.levels` | los siete de SkyBlock | Los niveles de una cuenta del banco: `"nombre; cap=...; cost=...; items=minecraft:gold_block*5; tranches=..."` |
 | `pass.durationHours` | `96` | Cuántas horas reales dura un pase de mercader |
+
+Las de cada jugador, en `config/economycore-client.toml`:
+
+| Opción | Por defecto | Qué hace |
+|---|---|---|
+| `hud.showPurse` | `true` | Muestra tu monedero y tu banco a la derecha de la pantalla |
+| `ui.theme` | `AUTO` | `LIGHT`, `DARK` o `AUTO`: oscuras cuando tus paquetes de recursos oscurecen las ventanas de Minecraft |
 
 ## El banco del servidor y lo que cobra el servidor
 
@@ -174,6 +206,11 @@ y solo ese paquete conserva su forma entre versiones.
 - **`CreditFormat`**: los créditos escritos como los escribe el resto del mod.
 
 Todo se usa solo desde el hilo del servidor.
+
+Desde la 1.0.0, la API sigue el [versionado semántico](https://semver.org/lang/es/): una versión 1.x
+solo le añade cosas. Nada se quita, se renombra ni cambia de firma antes de la 2.0; lo que vaya
+a desaparecer se marca primero con `@Deprecated` y sigue funcionando hasta entonces. Todo lo que
+está fuera del paquete `api` puede cambiar en cualquier versión.
 
 ### Cómo depender de él
 

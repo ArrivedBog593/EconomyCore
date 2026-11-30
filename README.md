@@ -75,7 +75,7 @@ costs and their interest; credits only, items only, or both. Empty, banks have n
 Staff change all of it from inside the game: a staff key on a banker or an ATM opens the
 bank's settings, with interest, what dying costs, and the levels, each with its name, limit,
 cost and interest, and the items it costs put in a slot as the shop's are. What it changes is
-written to the server config, so the file and the window always agree.
+kept with the world that is open (see Configuration).
 
 A **merchant's pass**, like SkyBlock's booster cookie, is used up for 96 real hours of
 privileges (counting while the player is away; using another adds to what is left): `/bank`,
@@ -100,21 +100,46 @@ many times each player may buy it a day.
 | `/credits balance <player>`      | staff administrators, operators | Anybody's balance, online or not               |
 | `/credits give / take / set`     | staff administrators, operators | Change a purse; `bank` on the end for the bank |
 | `/credits banklevel <player>`    | staff administrators, operators | See or set a bank's level, charging nothing    |
-| `/economycore interest pay`       | operators                       | Pay interest now and start the period over     |
-| `/economycore pass give / clear` | operators                       | Give a pass without the item, or end it        |
-| `/economycore help`              | everyone                        | Every command you can use, with a line on each |
+| `/economycore help [page]`       | everyone                        | Every command you can use, with a line on each |
 
-`/economycore` also covers prices (`values`), the buyback surcharge (`spread`), what players
-lose from their purse when they die (`deathloss`, off by default, and `deathloss combat true`
-to charge only deaths at the hands of a mob or a player), the shop (`shop`, with `enable`,
-`disable`, `stock`, `restock`, `limit` and `info` for each entry), the
-server bank (`bank`) and the staff list (`staff`). `/economycore help` lists them for whoever
-may use them.
+Running the economy, under `/economycore`. Staff do most of the same from the windows a
+staff key opens.
+
+| Command                                         | Who                             | What it does                                                         |
+|-------------------------------------------------|---------------------------------|----------------------------------------------------------------------|
+| `values set <credits>`                          | operators                       | Price the item in your hand at the exchange                          |
+| `values remove <item>`                          | operators                       | Stop the exchange taking an item                                     |
+| `values list [page]`                            | operators                       | Every priced item                                                    |
+| `values check`                                  | operators                       | Check every price against the crafting recipes                       |
+| `spread [percent]`                              | operators                       | See or set the exchange's buyback surcharge                          |
+| `shop add <price>`                              | operators                       | Put the item in your hand on sale, exactly as it is                  |
+| `shop remove <entry>`                           | operators                       | Take an entry out of the shop                                        |
+| `shop price <entry> <price>`                    | operators                       | Change an entry's price                                              |
+| `shop enable <entry>`, `shop disable <entry>`   | operators                       | Put an entry on sale, or keep it in the window but not for sale      |
+| `shop stock <entry> <amount \| unlimited>`      | operators                       | Give an entry a stock that runs out, or none                         |
+| `shop restock <entry> <hours \| now>`           | operators                       | Fill the stock back up every so many real hours (`0`: never), or now |
+| `shop limit <entry> <perDay>`                   | operators                       | How many times a day each player may buy it (`0`: no limit)          |
+| `shop info <entry>`, `shop list [page]`         | operators                       | An entry's terms, or every entry                                     |
+| `deathloss [percent]`                           | operators                       | See or set the share of their purse players lose on dying (`0`: off) |
+| `deathloss combat <true \| false>`              | operators                       | Charge only deaths at the hands of a mob or a player                 |
+| `interest pay`                                  | operators                       | Pay interest now and start the period over                           |
+| `banksettings useconfig`                        | operators                       | Drop this world's own bank settings and follow the server config     |
+| `pass give <players> [seconds]`                 | operators                       | Give a merchant's pass without the item, as `/effect` gives a potion |
+| `pass clear <players>`                          | operators                       | End a pass                                                           |
+| `bank`, `bank add / take / set <amount>`        | staff administrators, operators | See the server bank, or change it                                    |
+| `staff add <player> <moderator \| admin>`       | operators                       | Put a player on the staff list, or change their rank                 |
+| `staff remove <player>`, `staff list`           | operators                       | Take a player off the list, or see it                                |
+| `staff key`                                     | anyone on the staff list        | A new staff key, to replace a lost one                               |
 
 ## Configuration
 
 `config/economycore-server.toml`. A copy in a world's `serverconfig` folder overrides it
-for that world.
+for that world. It can also be changed in game: Mods → Economy Core → Config on NeoForge, and
+the same with [Mod Menu](https://www.curseforge.com/minecraft/mc-mods/modmenu) on Fabric.
+
+The bank's settings window (a staff key on a banker or an ATM) changes interest, what dying
+costs and the bank levels for the world that is open only. Until it does, a world follows the
+config; `/economycore banksettings useconfig` makes it follow the config again.
 
 | Setting                  | Default | What it does                                                        |
 |--------------------------|---------|---------------------------------------------------------------------|
@@ -129,6 +154,13 @@ for that world.
 | `interest.tranches`      | `["10000000:2", "15000000:1"]` | Each slice of a balance and its rate, as `"upTo:percent"`; nothing above the last |
 | `bankLevels.levels`      | SkyBlock's seven | The levels of a bank account: `"name; cap=...; cost=...; items=minecraft:gold_block*5; tranches=..."` |
 | `pass.durationHours`     | `96`    | How many real hours a merchant's pass lasts                         |
+
+Each player's own, in `config/economycore-client.toml`:
+
+| Setting         | Default | What it does                                                            |
+|-----------------|---------|-------------------------------------------------------------------------|
+| `hud.showPurse` | `true`  | Show your purse and your bank at the right of the screen                |
+| `ui.theme`      | `AUTO`  | `LIGHT`, `DARK`, or `AUTO`: dark when your resource packs make Minecraft's windows dark |
 
 ## The server bank and the server's income
 
@@ -163,6 +195,11 @@ package, and only that package keeps its shape between releases.
 - **`CreditFormat`**: credits written the way the rest of the mod writes them.
 
 All of it is server-thread only.
+
+From 1.0.0 on, the API follows [semantic versioning](https://semver.org/): a 1.x release only adds to
+it. Nothing in it is removed, renamed or given another signature before 2.0; what is to go is
+marked `@Deprecated` first and keeps working until then. Everything outside the `api`
+package may change in any release.
 
 ### Depending on it
 

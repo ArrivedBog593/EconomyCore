@@ -47,6 +47,31 @@ import java.util.UUID;
  * who is not, and one who never joined has an account opened for them: an
  * auction can pay a seller who logged off days ago.
  * <p>
+ * The same goes for an account that is no player's: a mod may keep credits
+ * of its own under a UUID of its own, to hold them for longer than a
+ * {@link PlayerCommitments} promise lives. A bid in an auction that runs for
+ * a week, say, held until the bidder wins it, or claims it back after losing:
+ * <pre>{@code
+ * static final UUID HELD = UUID.nameUUIDFromBytes(
+ *         "myauctions:held".getBytes(StandardCharsets.UTF_8));
+ *
+ * Settlement.create()                        // the bid
+ *         .move(bidder, -500, MyTypes.BID)
+ *         .move(HELD, 500, MyTypes.BID)
+ *         .apply(server, "bid on lot 42");
+ * Settlement.create()                        // claimed back, days later
+ *         .move(HELD, -500, MyTypes.BID_RETURNED)
+ *         .move(bidder, 500, MyTypes.BID_RETURNED)
+ *         .apply(server, "lot 42 lost");
+ * }</pre>
+ * Such an account is saved with the world and logged, and recovered after a
+ * crash, like any other; it is listed nowhere, and no command reaches it.
+ * Derive its UUID from the mod's id, so no two mods share one; keep the
+ * credits in its purse, since savings earn interest where the server pays it;
+ * and like every pocket, it holds at most {@link Credits#MAX_BALANCE}. What
+ * it holds is the mod's to account for: EconomyCore cannot tell whose credits
+ * are in it.
+ * <p>
  * Server thread only.
  */
 @SuppressWarnings("unused") // The API: what other mods call, so not always this one.

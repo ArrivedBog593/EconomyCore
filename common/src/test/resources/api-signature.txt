@@ -1,0 +1,107 @@
+public final class Bank
+    public static final java.util.UUID Bank.ACCOUNT
+    public static int Bank.exchangeSpreadPercent(net.minecraft.server.MinecraftServer)
+    public static long Bank.balance(net.minecraft.server.MinecraftServer)
+    public static void Bank.enable(java.lang.String)
+    public static void Bank.promise(java.lang.String,java.util.function.LongSupplier)
+public final class CreditFormat
+    public static java.lang.String CreditFormat.of(long)
+    public static java.util.OptionalLong CreditFormat.parse(java.lang.String)
+public final class CreditMath
+    public static final int CreditMath.BASIS_POINTS
+    public static final int CreditMath.PERCENT
+    public static long CreditMath.basisPointsOf(long,long,java.math.RoundingMode)
+    public static long CreditMath.percentOf(long,long,java.math.RoundingMode)
+    public static long CreditMath.shareOf(long,long,long,java.math.RoundingMode)
+public final class Credits
+    public static boolean Credits.canHold(long,long)
+    public static PlayerCommitments Credits.commitments()
+    public static final long Credits.MAX_BALANCE
+    public static long Credits.balance(net.minecraft.server.MinecraftServer,java.util.UUID)
+    public static long Credits.balance(net.minecraft.server.MinecraftServer,java.util.UUID,Pocket)
+    public static long Credits.savings(net.minecraft.server.MinecraftServer,java.util.UUID)
+    public static long Credits.spendable(net.minecraft.server.MinecraftServer,java.util.UUID)
+public final class MerchantPass
+    public static boolean MerchantPass.isActive(net.minecraft.server.MinecraftServer,java.util.UUID)
+    public static long MerchantPass.expiresAt(net.minecraft.server.MinecraftServer,java.util.UUID)
+public final class PlayerCommitments
+    public boolean PlayerCommitments.canSpend(java.util.UUID,long,long)
+    public PlayerCommitments()
+    public int PlayerCommitments.playerCount()
+    public long PlayerCommitments.committedBy(java.util.UUID)
+    public long PlayerCommitments.committedBy(java.util.UUID,java.lang.String)
+    public long PlayerCommitments.committedElsewhere(java.util.UUID,java.lang.String)
+    public long PlayerCommitments.spendable(java.util.UUID,long)
+    public void PlayerCommitments.clear()
+    public void PlayerCommitments.commit(java.util.UUID,java.lang.String,long)
+    public void PlayerCommitments.release(java.lang.String)
+    public void PlayerCommitments.release(java.util.UUID,java.lang.String)
+public final enum Pocket
+    public java.lang.String Pocket.code()
+    public static Pocket Pocket.fromCode(java.lang.String)
+    public static Pocket Pocket.valueOf(java.lang.String)
+    public static Pocket[] Pocket.values()
+    public static final Pocket Pocket.PURSE
+    public static final Pocket Pocket.SAVINGS
+public final class Settlement
+    public Settlement Settlement.move(java.util.UUID,Pocket,long,TransactionType)
+    public Settlement Settlement.move(java.util.UUID,long,TransactionType)
+    public Settlement$Result Settlement.apply(net.minecraft.server.MinecraftServer,java.lang.String)
+    public java.util.List<Settlement$Movement> Settlement.movements()
+    public static Settlement Settlement.create()
+public static final record Settlement$Movement
+    public Pocket Settlement$Movement.pocket()
+    public Settlement$Movement(java.util.UUID,Pocket,long,TransactionType)
+    public Settlement$Movement(java.util.UUID,long,TransactionType)
+    public TransactionType Settlement$Movement.type()
+    public final boolean Settlement$Movement.equals(java.lang.Object)
+    public final int Settlement$Movement.hashCode()
+    public final java.lang.String Settlement$Movement.toString()
+    public java.util.UUID Settlement$Movement.account()
+    public long Settlement$Movement.delta()
+public static final enum Settlement$Refusal
+    public static Settlement$Refusal Settlement$Refusal.valueOf(java.lang.String)
+    public static Settlement$Refusal[] Settlement$Refusal.values()
+    public static final Settlement$Refusal Settlement$Refusal.BALANCE_CAP
+    public static final Settlement$Refusal Settlement$Refusal.CANNOT_COVER
+public static final record Settlement$Result
+    public boolean Settlement$Result.applied()
+    public Pocket Settlement$Result.pocket()
+    public Settlement$Refusal Settlement$Result.refusal()
+    public Settlement$Result(Settlement$Refusal,java.util.UUID,long,Pocket)
+    public final boolean Settlement$Result.equals(java.lang.Object)
+    public final int Settlement$Result.hashCode()
+    public final java.lang.String Settlement$Result.toString()
+    public java.util.UUID Settlement$Result.account()
+    public long Settlement$Result.shortfall()
+public final class Staff
+    public static boolean Staff.isAdminKey(net.minecraft.world.item.ItemStack)
+    public static java.util.Optional<StaffRank> Staff.rankOf(net.minecraft.server.MinecraftServer,java.util.UUID)
+public final enum StaffRank
+    public java.lang.String StaffRank.id()
+    public java.lang.String StaffRank.translationKey()
+    public static StaffRank StaffRank.valueOf(java.lang.String)
+    public static StaffRank[] StaffRank.values()
+    public static final StaffRank StaffRank.ADMIN
+    public static final StaffRank StaffRank.MODERATOR
+    public static java.util.Optional<StaffRank> StaffRank.byId(java.lang.String)
+public final class TransactionType
+    public boolean TransactionType.isRecoverable()
+    public java.lang.String TransactionType.code()
+    public java.lang.String TransactionType.toString()
+    public static TransactionType TransactionType.fromCode(java.lang.String)
+    public static TransactionType TransactionType.register(java.lang.String,boolean)
+    public static final TransactionType TransactionType.ADMIN_GIVE
+    public static final TransactionType TransactionType.ADMIN_TAKE
+    public static final TransactionType TransactionType.BANK_UPGRADE
+    public static final TransactionType TransactionType.CONVERT_IN
+    public static final TransactionType TransactionType.CONVERT_OUT
+    public static final TransactionType TransactionType.DEATH_LOSS
+    public static final TransactionType TransactionType.SAVINGS_DEPOSIT
+    public static final TransactionType TransactionType.SAVINGS_INTEREST
+    public static final TransactionType TransactionType.SAVINGS_WITHDRAW
+    public static final TransactionType TransactionType.SHOP_PURCHASE
+    public static final TransactionType TransactionType.SPREAD
+    public static final TransactionType TransactionType.TRANSFER
+    public static final TransactionType TransactionType.WELCOME
+    public static java.util.List<TransactionType> TransactionType.values()
