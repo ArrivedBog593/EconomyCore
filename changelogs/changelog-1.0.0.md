@@ -23,6 +23,7 @@
 - The Bank levels section of the Config screen stood empty: it now says the levels are edited in the bank's settings window, and why
 - `/credits pay`, `give`, `take`, `set` and `banklevel` only took players who were online: they now take anyone who has played on the server
 - The Config screen's own words, such as "Client Options" or why the server's settings are locked, stayed in English in Mexican Spanish, and on Fabric in any Spanish: the mod now brings them
+- After a crash, the balances put back from the transaction log are saved at once. They waited for the next world save, and a second crash before it lost them
 
 ## 📦 Dependencies
 
@@ -55,6 +56,7 @@
 - La sección Niveles de banco de la pantalla Config aparecía vacía: ahora dice que los niveles se editan en la ventana de ajustes del banco, y por qué
 - `/credits pay`, `give`, `take`, `set` y `banklevel` solo aceptaban jugadores conectados: ahora aceptan a cualquiera que haya jugado en el servidor
 - Los textos propios de la pantalla Config, como "Opciones del cliente" o por qué los ajustes del servidor están bloqueados, salían en inglés en español de México, y en Fabric en cualquier español: ahora el mod los trae
+- Tras una caída, los saldos que se recuperan del registro de transacciones se guardan al momento. Esperaban al siguiente guardado del mundo, y una segunda caída antes de él los perdía
 
 ## 📦 Dependencias
 

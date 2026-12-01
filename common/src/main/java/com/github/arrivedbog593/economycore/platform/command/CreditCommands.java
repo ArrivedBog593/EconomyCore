@@ -17,6 +17,7 @@ import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -60,7 +61,34 @@ public final class CreditCommands {
     private static final DynamicCommandExceptionType NEVER_PLAYED = new DynamicCommandExceptionType(
             name -> Component.translatable("economycore.command.credits.never_played", name));
 
+    /** How a command finds the player it is about. */
+    @FunctionalInterface
+    private interface Target {
+        GameProfile of(CommandContext<CommandSourceStack> context) throws CommandSyntaxException;
+    }
+
+    /** What follows the player in a command, built once for each way of naming them. */
+    @FunctionalInterface
+    private interface AfterTarget {
+        ArgumentBuilder<CommandSourceStack, ?> on(ArgumentBuilder<CommandSourceStack, ?> node, Target target);
+    }
+
     private CreditCommands() {
+    }
+
+    /**
+     * The player a command is about: {@code @s}, or a name, connected or not.
+     * <p>
+     * {@code @s} on its own branch. The argument that takes players who are
+     * away refuses it, as vanilla's /op and /ban do, since {@code @s} can be
+     * any entity; @p, @r and @a pick players only and go through.
+     */
+    private static <T extends ArgumentBuilder<CommandSourceStack, T>> T target(T parent, AfterTarget after) {
+        return parent
+                .then(after.on(Commands.literal("@s"),
+                        context -> context.getSource().getPlayerOrException().getGameProfile()))
+                .then(after.on(Commands.argument("target", GameProfileArgument.gameProfile()),
+                        CreditCommands::onePlayer));
     }
 
     /**
@@ -100,6 +128,9 @@ public final class CreditCommands {
                 .executes(context -> showBalance(context.getSource()))
                 // Somebody else's: staff work, and asked about players who
                 // are offline as often as online, so any known profile will do.
+                .then(Commands.literal("@s")
+                        .requires(StaffAccess::adminOrOperator)
+                        .executes(context -> showBalance(context.getSource())))
                 .then(Commands.argument("player", GameProfileArgument.gameProfile())
                         .requires(StaffAccess::adminOrOperator)
                         .executes(context -> showBalanceOf(context.getSource(),
@@ -109,14 +140,10 @@ public final class CreditCommands {
         // Arclight beside Bukkit plugins, and Essentials has owned /pay on
         // servers like this one for a decade; taking the name would decide
         // that fight silently and in the wrong direction.
-        root.then(Commands.literal("pay")
-                .then(Commands.argument("target", GameProfileArgument.gameProfile())
-                        .then(Commands.argument("amount",
-                                        LongArgumentType.longArg(1, CreditAccount.MAX_BALANCE))
-                                .executes(context -> pay(
-                                        context.getSource(),
-                                        onePlayer(context),
-                                        LongArgumentType.getLong(context, "amount"))))));
+        root.then(target(Commands.literal("pay"), (node, target) -> node
+                .then(Commands.argument("amount", LongArgumentType.longArg(1, CreditAccount.MAX_BALANCE))
+                        .executes(context -> pay(context.getSource(), target.of(context),
+                                LongArgumentType.getLong(context, "amount"))))));
 
         // Between a player's own pockets, from anywhere: the same door as
         // /bank, and closed with it. A server that switches /bank off to make
@@ -145,18 +172,14 @@ public final class CreditCommands {
         root.then(staffMove("set", 0, CreditCommands::set));
 
         // A bank's level, to look at or to set outright without charging for it.
-        root.then(Commands.literal("banklevel")
-                .requires(StaffAccess::adminOrOperator)
-                .then(Commands.argument("target", GameProfileArgument.gameProfile())
-                        .executes(context -> showBankLevel(context.getSource(),
-                                onePlayer(context)))
-                        .then(Commands.argument("level", StringArgumentType.word())
-                                .suggests((context, builder) -> SharedSuggestionProvider.suggest(
-                                        SavingsLevels.levels().map(levels -> levels.levels().stream()
-                                                .map(BankLevels.Level::name).toList()).orElse(List.of()), builder))
-                                .executes(context -> setBankLevel(context.getSource(),
-                                        onePlayer(context),
-                                        StringArgumentType.getString(context, "level"))))));
+        root.then(target(Commands.literal("banklevel").requires(StaffAccess::adminOrOperator), (node, target) -> node
+                .executes(context -> showBankLevel(context.getSource(), target.of(context)))
+                .then(Commands.argument("level", StringArgumentType.word())
+                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(
+                                SavingsLevels.levels().map(levels -> levels.levels().stream()
+                                        .map(BankLevels.Level::name).toList()).orElse(List.of()), builder))
+                        .executes(context -> setBankLevel(context.getSource(), target.of(context),
+                                StringArgumentType.getString(context, "level"))))));
 
         dispatcher.register(root);
     }
@@ -169,21 +192,16 @@ public final class CreditCommands {
 
     /** {@code /credits <name> <target> <amount> [purse|bank]}. */
     private static LiteralArgumentBuilder<CommandSourceStack> staffMove(String name, long least, StaffMove move) {
-        return Commands.literal(name)
-                .requires(StaffAccess::adminOrOperator)
-                .then(Commands.argument("target", GameProfileArgument.gameProfile())
-                        .then(Commands.argument("amount", LongArgumentType.longArg(least, CreditAccount.MAX_BALANCE))
-                                .executes(context -> move.run(context.getSource(),
-                                        onePlayer(context),
-                                        LongArgumentType.getLong(context, "amount"), Pocket.PURSE))
-                                .then(Commands.literal("purse")
-                                        .executes(context -> move.run(context.getSource(),
-                                                onePlayer(context),
-                                                LongArgumentType.getLong(context, "amount"), Pocket.PURSE)))
-                                .then(Commands.literal("bank")
-                                        .executes(context -> move.run(context.getSource(),
-                                                onePlayer(context),
-                                                LongArgumentType.getLong(context, "amount"), Pocket.SAVINGS)))));
+        return target(Commands.literal(name).requires(StaffAccess::adminOrOperator), (node, target) -> node
+                .then(Commands.argument("amount", LongArgumentType.longArg(least, CreditAccount.MAX_BALANCE))
+                        .executes(context -> move.run(context.getSource(), target.of(context),
+                                LongArgumentType.getLong(context, "amount"), Pocket.PURSE))
+                        .then(Commands.literal("purse")
+                                .executes(context -> move.run(context.getSource(), target.of(context),
+                                        LongArgumentType.getLong(context, "amount"), Pocket.PURSE)))
+                        .then(Commands.literal("bank")
+                                .executes(context -> move.run(context.getSource(), target.of(context),
+                                        LongArgumentType.getLong(context, "amount"), Pocket.SAVINGS)))));
     }
 
     /**

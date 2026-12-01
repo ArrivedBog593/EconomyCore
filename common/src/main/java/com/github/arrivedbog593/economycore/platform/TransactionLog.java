@@ -83,7 +83,9 @@ public final class TransactionLog {
      * somebody wants to read it.
      */
     private static Path logDirectoryOf(MinecraftServer server) {
-        return server.getWorldPath(LevelResource.ROOT).resolve("logs");
+        // Normalized: the root ends in "/.", which otherwise shows in every
+        // path this logs, as world/./logs.
+        return server.getWorldPath(LevelResource.ROOT).resolve("logs").normalize();
     }
 
     /** Where the previous run left its log, whether or not it exists. */

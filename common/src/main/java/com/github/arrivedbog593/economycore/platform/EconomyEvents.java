@@ -28,7 +28,7 @@ import java.util.UUID;
  *   <li>{@link #onServerStarted} is the first moment recipes exist, so the
  *       initial exploit check happens there. Crash recovery also runs here,
  *       and must come before the log is rotated, since rotation archives the
- *       very file recovery reads.</li>
+ *       very file recovery reads; what it recovered is saved before that.</li>
  *   <li>{@link #onDataReloaded} comes once a {@code /reload} has finished.
  *       Any mod that ships recipes as data — including ones that let admins
  *       edit recipes on a live server — can change the crafting graph out
@@ -96,10 +96,16 @@ public final class EconomyEvents {
         // Recovery first: it reads the previous run's log, which opening the
         // new one archives.
         TransactionRecovery.Report report = TransactionRecovery.run(server, storage);
-        transactionLog = TransactionLog.open(server, storage.lastSequence());
-        if (report.didAnything()) {
+        if (report.scanned() > 0) {
+            // Written to disk now, before the log that holds them is archived.
+            // Left for the next world save, the recovered balances lived only
+            // in memory for up to five minutes, and a second crash in that
+            // window found them in neither place: the new log starts after
+            // them, and recovery never reads an archived one.
             storage.setDirty();
+            server.overworld().getDataStorage().save();
         }
+        transactionLog = TransactionLog.open(server, storage.lastSequence());
 
         listMerchantPass(server);
         MANAGER.rebuild(server);
