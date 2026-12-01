@@ -242,6 +242,9 @@ jobs:
           # same mod version each for its own Minecraft version.
           name="$MOD_NAME $MOD_VERSION for $LOADER_NAME $MC"
 
+          # Relations only when there are some: the API refuses an empty
+          # projects list ("Array item count 0 is less than minimum count
+          # of 1") and with it the whole upload.
           metadata=$(jq -nc \
             --arg changelog "$CHANGELOG" \
             --arg type "$RELEASE_TYPE" \
@@ -252,8 +255,8 @@ jobs:
             --arg sides "$CURSEFORGE_SIDES" \
             --argjson relations "$RELATIONS" \
             '{changelog: $changelog, changelogType: "markdown", releaseType: $type, displayName: $name,
-              gameVersionNames: ([$mc, $java, $loader] + ($sides | split(","))),
-              relations: {projects: $relations}}')
+              gameVersionNames: ([$mc, $java, $loader] + ($sides | split(",")))}
+              + (if ($relations | length) > 0 then {relations: {projects: $relations}} else {} end)')
 
           # The tag goes up BEFORE the upload and comes back down if the upload
           # fails. The other way round, an upload whose tag then failed to push
