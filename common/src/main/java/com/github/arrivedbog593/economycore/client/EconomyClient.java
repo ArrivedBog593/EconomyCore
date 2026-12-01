@@ -44,7 +44,7 @@ public final class EconomyClient {
 
     /** Where the bank levels are edited, for the Config screen's label and note alike. */
     public static Component editedInBankTooltip() {
-        return Component.translatable("economycore.configuration.levels.in_bank.tooltip");
+        return Component.translatable("economycore.configuration.levels.tooltip");
     }
 
     /** What stands in the Config screen in place of the bank levels: a greyed-out note. */

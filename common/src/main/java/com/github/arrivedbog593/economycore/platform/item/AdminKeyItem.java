@@ -125,7 +125,7 @@ public class AdminKeyItem extends Item {
      * administrator's key out of spite. So it never lies anywhere: thrown
      * from the hand it stays there, and any other way out of an inventory —
      * dying, thrown from a container's window, a chest broken — it vanishes
-     * ({@link #mayEnterWorld}). Its owner asks for another.
+     * ({@link #mustVanish}). Its owner asks for another.
      * <p>
      * Not marked as an override: what it overrides is NeoForge's
      * {@code IItemExtension}, which {@code common/} cannot see. On NeoForge
@@ -144,26 +144,25 @@ public class AdminKeyItem extends Item {
     }
 
     /**
-     * Whether an entity may come into the world: anything but a staff key
-     * lying loose.
+     * Whether an entity about to come into the world must vanish instead:
+     * only a staff key lying loose.
      * <p>
      * Every way out of an inventory but the hand's throw ends here, as a
      * dropped item about to be added to the world: a death, a key thrown
      * from a container's window or dragged out of it, a chest broken with
-     * one inside. Refused, it never appears. Its owner, if online, is told
-     * how to get another.
+     * one inside. Its owner, if online, is told how to get another.
      */
-    public static boolean mayEnterWorld(Entity entity) {
+    public static boolean mustVanish(Entity entity) {
         if (!(entity instanceof ItemEntity item) || !(item.getItem().getItem() instanceof AdminKeyItem)
                 || !(entity.level() instanceof ServerLevel level)) {
-            return true;
+            return false;
         }
         ownerOf(item.getItem())
                 .map(owner -> level.getServer().getPlayerList().getPlayer(owner))
                 .ifPresent(owner -> owner.sendSystemMessage(
                         Component.translatable("economycore.admin.key_vanished")
                                 .withStyle(ChatFormatting.GRAY)));
-        return false;
+        return true;
     }
 
     @Override

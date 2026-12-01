@@ -154,7 +154,7 @@ public class AdminBankScreen extends AbstractContainerScreen<AdminBankMenu> {
         cap = field(cap, CAP_X, EDIT_Y, CAP_W, credits, 16, "100m");
         cost = field(cost, COST_X, EDIT_Y, COST_W, credits, 16, "0");
         tranches = field(tranches, 8, TRANCHES_Y, TRANCHES_W,
-                text -> text.matches("[0-9:.,_ ]*"), 512, "10000000:2,20000000:1");
+                text -> text.matches("[0-9:.,_ ]*"), 512, "20000000:1");
         if (lastSeen == null) {
             sync(ClientAdminBankState.state());
         }

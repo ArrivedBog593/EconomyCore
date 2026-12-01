@@ -86,9 +86,9 @@ public final class EconomyCoreNeoForge {
                 EconomyLifecycle.onPlayerDeath(player, event.getSource());
             }
         });
-        // Refused, the entity is never added: a staff key does not lie loose.
+        // Cancelled, the entity is never added: a staff key does not lie loose.
         game.addListener(EntityJoinLevelEvent.class, event -> {
-            if (!event.getLevel().isClientSide() && !EconomyLifecycle.mayEnterWorld(event.getEntity())) {
+            if (!event.getLevel().isClientSide() && EconomyLifecycle.mustVanish(event.getEntity())) {
                 event.setCanceled(true);
             }
         });

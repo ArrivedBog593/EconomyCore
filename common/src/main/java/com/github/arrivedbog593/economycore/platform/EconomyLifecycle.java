@@ -81,11 +81,11 @@ public final class EconomyLifecycle {
     }
 
     /**
-     * Whether an entity about to come into a server's world may: a staff key
-     * lying loose may not, and vanishes ({@link AdminKeyItem#mayEnterWorld}).
+     * Whether an entity about to come into a server's world must vanish
+     * instead: a staff key lying loose ({@link AdminKeyItem#mustVanish}).
      */
-    public static boolean mayEnterWorld(Entity entity) {
-        return AdminKeyItem.mayEnterWorld(entity);
+    public static boolean mustVanish(Entity entity) {
+        return AdminKeyItem.mustVanish(entity);
     }
 
     /** {@link EconomyConfig#SPEC} was reloaded from its file. */

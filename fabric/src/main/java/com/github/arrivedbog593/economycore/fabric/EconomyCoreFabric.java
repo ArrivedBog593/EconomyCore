@@ -108,7 +108,7 @@ public final class EconomyCoreFabric implements ModInitializer {
         // Fabric cannot refuse an entity, only remove it the moment it arrives:
         // a staff key does not lie loose.
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
-            if (!EconomyLifecycle.mayEnterWorld(entity)) {
+            if (EconomyLifecycle.mustVanish(entity)) {
                 entity.discard();
             }
         });
