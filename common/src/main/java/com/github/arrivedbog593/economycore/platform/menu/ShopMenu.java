@@ -6,7 +6,6 @@ import com.github.arrivedbog593.economycore.platform.registry.EconomyMenus;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
@@ -32,9 +31,8 @@ public class ShopMenu extends AbstractContainerMenu {
     private final MenuAnchor anchor;
     private final Player player;
 
-    /** Balance is long; data slots carry ints, so it travels in halves. */
-    private final DataSlot balanceLow = DataSlot.standalone();
-    private final DataSlot balanceHigh = DataSlot.standalone();
+    /** The balance: a long, in a {@link LongDataSlot} so it reaches the client whole. */
+    private final LongDataSlot balance = new LongDataSlot();
 
     /**
      * What the player has riding on a round that has not settled.
@@ -45,8 +43,7 @@ public class ShopMenu extends AbstractContainerMenu {
      * drew those items as affordable and then refused the click without a
      * word looked broken rather than correct.
      */
-    private final DataSlot committedLow = DataSlot.standalone();
-    private final DataSlot committedHigh = DataSlot.standalone();
+    private final LongDataSlot committed = new LongDataSlot();
 
     /**
      * Panel geometry, shared with the screen.
@@ -103,21 +100,19 @@ public class ShopMenu extends AbstractContainerMenu {
                     inventoryLeft + column * 18, HOTBAR_Y));
         }
 
-        addDataSlot(balanceLow);
-        addDataSlot(balanceHigh);
-        addDataSlot(committedLow);
-        addDataSlot(committedHigh);
+        balance.addTo(this::addDataSlot);
+        committed.addTo(this::addDataSlot);
         refreshBalance();
     }
 
-    /** The player's balance, reassembled from its two halves. */
+    /** The player's balance. */
     public long balance() {
-        return ((long) balanceHigh.get() << 32) | (balanceLow.get() & 0xFFFFFFFFL);
+        return balance.get();
     }
 
     /** What of that balance is already promised to a live round. */
     public long committed() {
-        return ((long) committedHigh.get() << 32) | (committedLow.get() & 0xFFFFFFFFL);
+        return committed.get();
     }
 
     /**
@@ -138,13 +133,8 @@ public class ShopMenu extends AbstractContainerMenu {
         if (!isServerSide()) {
             return;
         }
-        long balance = storage().balanceOf(player.getUUID());
-        balanceLow.set((int) (balance & 0xFFFFFFFFL));
-        balanceHigh.set((int) (balance >> 32));
-
-        long committed = Commitments.players().committedBy(player.getUUID());
-        committedLow.set((int) (committed & 0xFFFFFFFFL));
-        committedHigh.set((int) (committed >> 32));
+        balance.set(storage().balanceOf(player.getUUID()));
+        committed.set(Commitments.players().committedBy(player.getUUID()));
     }
 
     private CreditStorage storage() {

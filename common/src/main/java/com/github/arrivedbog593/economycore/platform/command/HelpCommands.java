@@ -75,6 +75,7 @@ public final class HelpCommands {
             new Entry("/economycore deathloss combat <true|false>", "economycore.help.deathloss_combat", OPERATORS),
             new Entry("/economycore interest pay", "economycore.help.interest_pay", OPERATORS),
             new Entry("/economycore banksettings useconfig", "economycore.help.banksettings_useconfig", OPERATORS),
+            new Entry("/economycore pass", "economycore.help.pass", EVERYONE),
             new Entry("/economycore pass give <players> [seconds]", "economycore.help.pass_give", OPERATORS),
             new Entry("/economycore pass clear <players>", "economycore.help.pass_clear", OPERATORS),
 

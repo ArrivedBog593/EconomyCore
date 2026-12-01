@@ -111,7 +111,7 @@ public record ShopPurchasePayload(List<Line> lines) implements CustomPacketPaylo
             }
 
             player.sendSystemMessage(Component.translatable(
-                    "economycore.shop.cart_bought",
+                    result.itemCount() == 1 ? "economycore.shop.cart_bought_one" : "economycore.shop.cart_bought",
                     result.itemCount(), CreditFormat.of(result.credits())));
             // Refreshes the balance data slots as a side effect, which is what
             // redraws the figure at the top of the screen.

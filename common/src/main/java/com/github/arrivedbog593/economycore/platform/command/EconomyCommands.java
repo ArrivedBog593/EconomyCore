@@ -1,6 +1,7 @@
 package com.github.arrivedbog593.economycore.platform.command;
 
 import com.github.arrivedbog593.economycore.api.CreditFormat;
+import com.github.arrivedbog593.economycore.api.MerchantPass;
 import com.github.arrivedbog593.economycore.engine.CreditAccount;
 import com.github.arrivedbog593.economycore.engine.CreditValueTable;
 import com.github.arrivedbog593.economycore.engine.EconomyIssue;
@@ -213,9 +214,13 @@ public final class EconomyCommands {
         // As /effect gives a potion's: a pass without the item, for as many
         // seconds as asked, or ended at once — to try out what it allows, or
         // that it runs out, without waiting days.
+        // On its own, for everyone: how long is left on your own pass, to the
+        // second, for a player whose HUD is off or who wants more than its
+        // two units. Giving and ending one stay with operators.
         root.then(Commands.literal("pass")
-                .requires(source -> source.hasPermission(2))
+                .executes(context -> showPass(context.getSource()))
                 .then(Commands.literal("give")
+                        .requires(source -> source.hasPermission(2))
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .executes(context -> givePass(context.getSource(),
                                         EntityArgument.getPlayers(context, "targets"),
@@ -225,11 +230,25 @@ public final class EconomyCommands {
                                                 EntityArgument.getPlayers(context, "targets"),
                                                 IntegerArgumentType.getInteger(context, "seconds"))))))
                 .then(Commands.literal("clear")
+                        .requires(source -> source.hasPermission(2))
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .executes(context -> clearPass(context.getSource(),
                                         EntityArgument.getPlayers(context, "targets"))))));
 
         dispatcher.register(root);
+    }
+
+    /** How long is left on the player's own pass, or that there is none. */
+    private static int showPass(CommandSourceStack source) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        long left = MerchantPass.expiresAt(source.getServer(), player.getUUID()) - System.currentTimeMillis();
+        if (left <= 0) {
+            source.sendFailure(Component.translatable("economycore.pass.none"));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.translatable("economycore.pass.activated",
+                PassWatch.describeExactly(left)).withStyle(ChatFormatting.GOLD), false);
+        return (int) Math.min(Integer.MAX_VALUE, left / 1_000);
     }
 
     /** Adds to each player's pass as using one would: from now, or from when it would have run out. */
@@ -362,7 +381,7 @@ public final class EconomyCommands {
         EconomyEvents.economy().rebuild(server);
 
         source.sendSuccess(() -> Component.translatable(
-                "economycore.command.economy.set", ItemIds.displayName(itemId), credits), true);
+                "economycore.command.economy.set", ItemIds.displayName(itemId), CreditFormat.of(credits)), true);
         warnAboutRemaining(source, problems);
         return 1;
     }
@@ -411,7 +430,7 @@ public final class EconomyCommands {
             source.sendSuccess(() -> Component.translatable(
                             "economycore.command.economy.entry",
                             ItemIds.displayName(entry.getKey()),
-                            entry.getValue(),
+                            CreditFormat.of(entry.getValue()),
                             Component.literal(entry.getKey()).withStyle(ChatFormatting.DARK_GRAY)),
                     false);
         }
@@ -441,7 +460,7 @@ public final class EconomyCommands {
 
         source.sendSuccess(() -> Component.translatable(
                 "economycore.command.shop.added",
-                held.getHoverName(), price, number), true);
+                held.getHoverName(), CreditFormat.of(price), number), true);
         warnAboutRemaining(source, problems);
         return 1;
     }
@@ -472,7 +491,7 @@ public final class EconomyCommands {
         EconomyEvents.economy().rebuild(source.getServer());
         source.sendSuccess(() -> Component.translatable(
                 "economycore.command.shop.repriced",
-                updated.get().stack().getHoverName(), price, number), true);
+                updated.get().stack().getHoverName(), CreditFormat.of(price), number), true);
         return 1;
     }
 
@@ -555,7 +574,7 @@ public final class EconomyCommands {
                             "economycore.command.shop.entry",
                             number,
                             entry.stack().getHoverName(),
-                            entry.price(),
+                            CreditFormat.of(entry.price()),
                             Component.literal(entry.hasComponents()
                                             ? entry.itemId() + " *"
                                             : entry.itemId())

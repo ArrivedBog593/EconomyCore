@@ -1,5 +1,6 @@
 package com.github.arrivedbog593.economycore.platform.network;
 
+import com.github.arrivedbog593.economycore.api.CreditFormat;
 import com.github.arrivedbog593.economycore.EconomyCore;
 import com.github.arrivedbog593.economycore.engine.CreditAccount;
 import com.github.arrivedbog593.economycore.loader.PayloadContext;
@@ -135,7 +136,7 @@ public record AdminShopActionPayload(int kind, int number, long price)
 
         AdminNotices.announce(player, Component.translatable(
                 "economycore.command.shop.added",
-                listing.getHoverName(), payload.price(), number));
+                listing.getHoverName(), CreditFormat.of(payload.price()), number));
     }
 
     private static void reprice(AdminShopActionPayload payload, ServerPlayer player) {
@@ -152,7 +153,7 @@ public record AdminShopActionPayload(int kind, int number, long price)
         EconomyEvents.economy().rebuild(player.server);
         AdminNotices.announce(player, Component.translatable(
                 "economycore.command.shop.repriced",
-                updated.get().stack().getHoverName(), payload.price(),
+                updated.get().stack().getHoverName(), CreditFormat.of(payload.price()),
                 payload.number()));
     }
 

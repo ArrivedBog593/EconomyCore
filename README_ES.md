@@ -114,6 +114,7 @@ cuántas veces al día puede comprarlo cada jugador.
 | `/credits balance <jugador>` | administradores del staff, operadores | El saldo de cualquiera, conectado o no |
 | `/credits give / take / set` | administradores del staff, operadores | Cambia un monedero; `bank` al final para el banco |
 | `/credits banklevel <jugador>` | administradores del staff, operadores | Ve o cambia el nivel de un banco, sin cobrar |
+| `/economycore pass` | todos | Cuánto le queda a tu pase de mercader, al segundo |
 | `/economycore help [página]` | todos | Todos los comandos que puedes usar, con una línea sobre cada uno |
 
 Para administrar la economía, dentro de `/economycore`. El staff hace casi todo lo mismo desde

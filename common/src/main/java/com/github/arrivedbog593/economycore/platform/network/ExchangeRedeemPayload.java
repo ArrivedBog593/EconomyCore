@@ -109,7 +109,7 @@ public record ExchangeRedeemPayload(List<Line> lines) implements CustomPacketPay
             }
 
             player.sendSystemMessage(Component.translatable(
-                    "economycore.exchange.cart_redeemed",
+                    result.itemCount() == 1 ? "economycore.exchange.cart_redeemed_one" : "economycore.exchange.cart_redeemed",
                     result.itemCount(), CreditFormat.of(result.credits())));
             // Refreshes the balance data slots as a side effect, which is what
             // redraws the figure at the top of the screen.

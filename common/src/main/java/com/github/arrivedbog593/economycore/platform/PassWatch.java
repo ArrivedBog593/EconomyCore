@@ -90,4 +90,25 @@ public final class PassWatch {
         }
         return Component.translatable("economycore.pass.seconds", seconds);
     }
+
+    /**
+     * A span down to the second, for a player who asked how long is left:
+     * "3d 4h 12m 5s", "5h 20m 40s". The same words as {@link #describe},
+     * two pairs of them where it would have stopped at the first.
+     */
+    public static Component describeExactly(long millis) {
+        long seconds = Math.max(1, (millis + 999) / 1_000);
+        long minutes = seconds / 60;
+        long hours = minutes / 60;
+        long days = hours / 24;
+        if (days > 0) {
+            return Component.translatable("economycore.pass.days_hours", days, hours % 24).append(" ")
+                    .append(Component.translatable("economycore.pass.minutes_seconds", minutes % 60, seconds % 60));
+        }
+        if (hours > 0) {
+            return Component.translatable("economycore.pass.hours_minutes", hours, minutes % 60).append(" ")
+                    .append(Component.translatable("economycore.pass.seconds", seconds % 60));
+        }
+        return describe(millis);
+    }
 }

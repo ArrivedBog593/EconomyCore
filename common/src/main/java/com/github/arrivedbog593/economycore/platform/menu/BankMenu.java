@@ -7,7 +7,6 @@ import com.github.arrivedbog593.economycore.platform.registry.EconomyMenus;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
@@ -29,10 +28,10 @@ public class BankMenu extends AbstractContainerMenu {
     private final MenuAnchor anchor;
     private final Player player;
 
-    /** Longs; data slots carry ints, so each travels in halves. */
-    private final DataSlot[] purse = halves();
-    private final DataSlot[] savings = halves();
-    private final DataSlot[] committed = halves();
+    /** Longs, each in a {@link LongDataSlot} so it reaches the client whole. */
+    private final LongDataSlot purse = new LongDataSlot();
+    private final LongDataSlot savings = new LongDataSlot();
+    private final LongDataSlot committed = new LongDataSlot();
 
     /** Client-side constructor; only the server asks whether the window may stay open. */
     public BankMenu(int containerId, Inventory inventory) {
@@ -43,24 +42,23 @@ public class BankMenu extends AbstractContainerMenu {
         super(EconomyMenus.BANK.get(), containerId);
         this.player = inventory.player;
         this.anchor = anchor;
-        for (DataSlot[] pair : new DataSlot[][]{purse, savings, committed}) {
-            addDataSlot(pair[0]);
-            addDataSlot(pair[1]);
+        for (LongDataSlot value : new LongDataSlot[]{purse, savings, committed}) {
+            value.addTo(this::addDataSlot);
         }
         refresh();
     }
 
     public long purse() {
-        return read(purse);
+        return purse.get();
     }
 
     public long savings() {
-        return read(savings);
+        return savings.get();
     }
 
     /** What the purse holds that can go into savings: all of it but what is promised at a table. */
     public long free() {
-        return Math.max(0L, purse() - read(committed));
+        return Math.max(0L, purse() - committed.get());
     }
 
     /** Whether this is the server's copy, the one that may act. */
@@ -73,9 +71,9 @@ public class BankMenu extends AbstractContainerMenu {
             return;
         }
         CreditStorage storage = CreditStorage.get(player.level().getServer());
-        write(purse, storage.balanceOf(player.getUUID()));
-        write(savings, storage.balanceOf(player.getUUID(), Pocket.SAVINGS));
-        write(committed, Commitments.players().committedBy(player.getUUID()));
+        purse.set(storage.balanceOf(player.getUUID()));
+        savings.set(storage.balanceOf(player.getUUID(), Pocket.SAVINGS));
+        committed.set(Commitments.players().committedBy(player.getUUID()));
     }
 
     @Override
@@ -92,18 +90,5 @@ public class BankMenu extends AbstractContainerMenu {
     @Override
     public boolean stillValid(@NotNull Player who) {
         return anchor.stillValid(who);
-    }
-
-    private static DataSlot[] halves() {
-        return new DataSlot[]{DataSlot.standalone(), DataSlot.standalone()};
-    }
-
-    private static long read(DataSlot[] pair) {
-        return ((long) pair[1].get() << 32) | (pair[0].get() & 0xFFFFFFFFL);
-    }
-
-    private static void write(DataSlot[] pair, long value) {
-        pair[0].set((int) (value & 0xFFFFFFFFL));
-        pair[1].set((int) (value >> 32));
     }
 }

@@ -1,5 +1,6 @@
 package com.github.arrivedbog593.economycore.platform.network;
 
+import com.github.arrivedbog593.economycore.api.CreditFormat;
 import com.github.arrivedbog593.economycore.EconomyCore;
 import com.github.arrivedbog593.economycore.engine.EconomyIssue;
 import com.github.arrivedbog593.economycore.loader.PayloadContext;
@@ -118,7 +119,7 @@ public record AdminExchangeBatchPayload(List<Change> changes) implements CustomP
 
             changes.forEach((itemId, value) -> AdminNotices.announce(player,
                     Component.translatable("economycore.command.economy.set",
-                            ItemIds.displayName(itemId), value)));
+                            ItemIds.displayName(itemId), CreditFormat.of(value))));
             menu.clearInput();
 
             for (EconomyIssue issue : problems) {

@@ -46,6 +46,8 @@ import java.util.function.Predicate;
 public class AdminBankScreen extends AbstractContainerScreen<AdminBankMenu> {
 
     private static final int H = 14;
+    /** The example in an empty tranches field: what gold adds to the levels below it. */
+    private static final String TRANCHES_HINT = "20000000:1";
     /** How wide a level's tooltip grows before it wraps. */
     private static final int TOOLTIP_WIDTH = 220;
     private static final int TEXT_INSET = 4;
@@ -154,7 +156,8 @@ public class AdminBankScreen extends AbstractContainerScreen<AdminBankMenu> {
         cap = field(cap, CAP_X, EDIT_Y, CAP_W, credits, 16, "100m");
         cost = field(cost, COST_X, EDIT_Y, COST_W, credits, 16, "0");
         tranches = field(tranches, 8, TRANCHES_Y, TRANCHES_W,
-                text -> text.matches("[0-9:.,_ ]*"), 512, "20000000:1");
+                text -> text.matches("[0-9:.,_ ]*"), 512, TRANCHES_HINT);
+        showTranchesHint();
         if (lastSeen == null) {
             sync(ClientAdminBankState.state());
         }
@@ -220,6 +223,7 @@ public class AdminBankScreen extends AbstractContainerScreen<AdminBankMenu> {
         tranches.setValue(added == null ? "" : added.toText());
         items.clear();
         items.addAll(level.items());
+        showTranchesHint();
     }
 
     /**
@@ -242,6 +246,17 @@ public class AdminBankScreen extends AbstractContainerScreen<AdminBankMenu> {
         cost.setValue("");
         tranches.setValue("");
         items.clear();
+        showTranchesHint();
+    }
+
+    /**
+     * The example in the tranches field, only while a new level is being
+     * made: under a level that adds none, it read as tranches that level adds.
+     */
+    private void showTranchesHint() {
+        tranches.setHint(selected == NEW_LEVEL
+                ? Component.literal(TRANCHES_HINT).withStyle(ChatFormatting.DARK_GRAY)
+                : Component.empty());
     }
 
     /**

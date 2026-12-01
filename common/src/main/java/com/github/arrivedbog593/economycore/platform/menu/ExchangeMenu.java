@@ -14,7 +14,6 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
@@ -77,12 +76,13 @@ public class ExchangeMenu extends AbstractContainerMenu {
     private final Player player;
 
     /**
-     * Balance is long but data slots carry ints, so it travels in halves.
+     * Balance is long but data slots carry less, so it travels in parts; see
+     * {@link LongDataSlot}.
+     * <p>
      * Casino balances legitimately pass two billion, and a silently truncated
      * balance is a support ticket nobody can explain.
      */
-    private final DataSlot balanceLow = DataSlot.standalone();
-    private final DataSlot balanceHigh = DataSlot.standalone();
+    private final LongDataSlot balance = new LongDataSlot();
 
     /**
      * What the player has riding on a round that has not settled.
@@ -92,11 +92,10 @@ public class ExchangeMenu extends AbstractContainerMenu {
      * server then refuses, which reads as a broken button rather than as a
      * wager doing its job.
      */
-    private final DataSlot committedLow = DataSlot.standalone();
-    private final DataSlot committedHigh = DataSlot.standalone();
+    private final LongDataSlot committed = new LongDataSlot();
 
     /** What the tray is currently worth, so the button can show it. */
-    private final DataSlot depositValue = DataSlot.standalone();
+    private final LongDataSlot depositValue = new LongDataSlot();
 
     /**
      * Client-side constructor. The server writes nothing: only it ever asks
@@ -131,11 +130,9 @@ public class ExchangeMenu extends AbstractContainerMenu {
             addSlot(new Slot(inventory, column, inventoryLeft + column * 18, HOTBAR_Y));
         }
 
-        addDataSlot(balanceLow);
-        addDataSlot(balanceHigh);
-        addDataSlot(committedLow);
-        addDataSlot(committedHigh);
-        addDataSlot(depositValue);
+        balance.addTo(this::addDataSlot);
+        committed.addTo(this::addDataSlot);
+        depositValue.addTo(this::addDataSlot);
         refreshBalance();
     }
 
@@ -156,14 +153,14 @@ public class ExchangeMenu extends AbstractContainerMenu {
 
     // --- Synced values -------------------------------------------------------
 
-    /** The player's balance, reassembled from its two halves. */
+    /** The player's balance. */
     public long balance() {
-        return ((long) balanceHigh.get() << 32) | (balanceLow.get() & 0xFFFFFFFFL);
+        return balance.get();
     }
 
     /** What of that balance is already promised to a live round. */
     public long committed() {
-        return ((long) committedHigh.get() << 32) | (committedLow.get() & 0xFFFFFFFFL);
+        return committed.get();
     }
 
     /** What the player can actually spend here. Never negative. */
@@ -187,13 +184,8 @@ public class ExchangeMenu extends AbstractContainerMenu {
             // zero landing on top of a value the server just sent.
             return;
         }
-        long balance = storage().balanceOf(player.getUUID());
-        balanceLow.set((int) (balance & 0xFFFFFFFFL));
-        balanceHigh.set((int) (balance >> 32));
-
-        long committed = Commitments.players().committedBy(player.getUUID());
-        committedLow.set((int) (committed & 0xFFFFFFFFL));
-        committedHigh.set((int) (committed >> 32));
+        balance.set(storage().balanceOf(player.getUUID()));
+        committed.set(Commitments.players().committedBy(player.getUUID()));
     }
 
     private CreditStorage storage() {
@@ -206,7 +198,7 @@ public class ExchangeMenu extends AbstractContainerMenu {
         if (container != deposit || !isServerSide()) {
             return;
         }
-        depositValue.set((int) trayValue());
+        depositValue.set(trayValue());
     }
 
     /**
@@ -308,7 +300,7 @@ public class ExchangeMenu extends AbstractContainerMenu {
         // merely mislead: it made the tray impossible to convert at all.
         // Nine slots a tick is nothing next to that.
         if (isServerSide()) {
-            depositValue.set((int) trayValue());
+            depositValue.set(trayValue());
         }
         super.broadcastChanges();
     }

@@ -16,10 +16,13 @@
 - **Fabric.** Everything the NeoForge version does, on Fabric: the bank, the exchange, the shop, the clerks, the merchant's pass, the purse on screen, the commands and the staff screens
 - **Amounts in thousands of millions.** Amounts take a `b`, as SkyBlock's do: `3b` is 3,000,000,000. The bank's amount field says so in its hint, and on hover what each letter means
 - **Bank levels build on each other's interest.** A level now lists only the tranches it adds: it pays what the level below it pays plus those, and the first level builds on `interest.tranches`. A level put in between passes what it adds on to every level above it, and a tranche ending where an inherited one ends takes its place. Levels written the old way, each with every tranche, pay exactly what they did. The bank's settings window shows what each level adds and the most it pays all told
+- **`/economycore pass`** for everyone: how long is left on your merchant's pass, to the second, or that you have none
 
 ## 🐛 Bug Fixes
 
 - The Bank levels section of the Config screen stood empty: it now says the levels are edited in the bank's settings window, and why
+- `/credits pay`, `give`, `take`, `set` and `banklevel` only took players who were online: they now take anyone who has played on the server
+- The Config screen's own words, such as "Client Options" or why the server's settings are locked, stayed in English in Mexican Spanish, and on Fabric in any Spanish: the mod now brings them
 
 ## 📦 Dependencies
 
@@ -42,13 +45,16 @@
 
 ## ✨ Nuevas Características
 
-- **Fabric.** Todo lo que hace la versión de NeoForge, en Fabric: el banco, la casa de cambio, la tienda, los empleados, el pase de comerciante, el monedero en pantalla, los comandos y las pantallas del staff
+- **Fabric.** Todo lo que hace la versión de NeoForge, en Fabric: el banco, la casa de cambio, la tienda, los empleados, el pase de mercader, el monedero en pantalla, los comandos y las pantallas del staff
 - **Cantidades en miles de millones.** Las cantidades aceptan una `b`, como en SkyBlock: `3b` son 3,000,000,000. El campo de cantidad del banco lo indica en su pista, y al pasar el ratón explica qué significa cada letra
 - **Los niveles del banco acumulan el interés.** Cada nivel indica ahora solo los tramos que añade: paga lo mismo que el nivel de abajo más esos, y el primero parte de `interest.tranches`. Un nivel puesto en medio pasa lo que añade a todos los de arriba, y un tramo que acaba donde acaba uno heredado lo reemplaza. Los niveles escritos a la antigua, cada uno con todos sus tramos, pagan exactamente lo mismo que antes. La ventana de ajustes del banco muestra lo que añade cada nivel y lo máximo que paga en total
+- **`/economycore pass`** para todos: cuánto le queda a tu pase de mercader, al segundo, o que no tienes ninguno
 
 ## 🐛 Correcciones
 
 - La sección Niveles de banco de la pantalla Config aparecía vacía: ahora dice que los niveles se editan en la ventana de ajustes del banco, y por qué
+- `/credits pay`, `give`, `take`, `set` y `banklevel` solo aceptaban jugadores conectados: ahora aceptan a cualquiera que haya jugado en el servidor
+- Los textos propios de la pantalla Config, como "Opciones del cliente" o por qué los ajustes del servidor están bloqueados, salían en inglés en español de México, y en Fabric en cualquier español: ahora el mod los trae
 
 ## 📦 Dependencias
 

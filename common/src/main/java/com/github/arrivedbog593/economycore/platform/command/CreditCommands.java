@@ -18,15 +18,20 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.GameProfileArgument;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.storage.LevelResource;
 
+import java.nio.file.Files;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -52,7 +57,38 @@ import java.util.UUID;
  */
 public final class CreditCommands {
 
+    private static final DynamicCommandExceptionType NEVER_PLAYED = new DynamicCommandExceptionType(
+            name -> Component.translatable("economycore.command.credits.never_played", name));
+
     private CreditCommands() {
+    }
+
+    /**
+     * The one player a command names, connected or not: money is paid and
+     * corrected while its owner is away as often as while they are here.
+     * <p>
+     * Only someone who has played on this server. An offline-mode server
+     * makes up a profile for any name at all, so a typo would otherwise send
+     * the credits to an account nobody will ever log in to.
+     */
+    private static GameProfile onePlayer(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        Collection<GameProfile> profiles = GameProfileArgument.getGameProfiles(context, "target");
+        if (profiles.size() != 1) {
+            throw EntityArgument.ERROR_NOT_SINGLE_PLAYER.create();
+        }
+        GameProfile profile = profiles.iterator().next();
+        MinecraftServer server = context.getSource().getServer();
+        if (server.getPlayerList().getPlayer(profile.getId()) == null && !Files.exists(
+                server.getWorldPath(LevelResource.PLAYER_DATA_DIR).resolve(profile.getId() + ".dat"))) {
+            throw NEVER_PLAYED.create(profile.getName());
+        }
+        return profile;
+    }
+
+    /** How a player is named in a message: as in the game while they are on, by name while they are away. */
+    private static Component nameOf(MinecraftServer server, GameProfile profile) {
+        ServerPlayer online = server.getPlayerList().getPlayer(profile.getId());
+        return online != null ? online.getDisplayName() : Component.literal(profile.getName());
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
@@ -74,12 +110,12 @@ public final class CreditCommands {
         // servers like this one for a decade; taking the name would decide
         // that fight silently and in the wrong direction.
         root.then(Commands.literal("pay")
-                .then(Commands.argument("target", EntityArgument.player())
+                .then(Commands.argument("target", GameProfileArgument.gameProfile())
                         .then(Commands.argument("amount",
                                         LongArgumentType.longArg(1, CreditAccount.MAX_BALANCE))
                                 .executes(context -> pay(
                                         context.getSource(),
-                                        EntityArgument.getPlayer(context, "target"),
+                                        onePlayer(context),
                                         LongArgumentType.getLong(context, "amount"))))));
 
         // Between a player's own pockets, from anywhere: the same door as
@@ -111,15 +147,15 @@ public final class CreditCommands {
         // A bank's level, to look at or to set outright without charging for it.
         root.then(Commands.literal("banklevel")
                 .requires(StaffAccess::adminOrOperator)
-                .then(Commands.argument("target", EntityArgument.player())
+                .then(Commands.argument("target", GameProfileArgument.gameProfile())
                         .executes(context -> showBankLevel(context.getSource(),
-                                EntityArgument.getPlayer(context, "target")))
+                                onePlayer(context)))
                         .then(Commands.argument("level", StringArgumentType.word())
                                 .suggests((context, builder) -> SharedSuggestionProvider.suggest(
                                         SavingsLevels.levels().map(levels -> levels.levels().stream()
                                                 .map(BankLevels.Level::name).toList()).orElse(List.of()), builder))
                                 .executes(context -> setBankLevel(context.getSource(),
-                                        EntityArgument.getPlayer(context, "target"),
+                                        onePlayer(context),
                                         StringArgumentType.getString(context, "level"))))));
 
         dispatcher.register(root);
@@ -128,25 +164,25 @@ public final class CreditCommands {
     /** What a staff movement does once it knows whom, how much and which pocket. */
     @FunctionalInterface
     private interface StaffMove {
-        int run(CommandSourceStack source, ServerPlayer target, long amount, Pocket pocket);
+        int run(CommandSourceStack source, GameProfile target, long amount, Pocket pocket);
     }
 
     /** {@code /credits <name> <target> <amount> [purse|bank]}. */
     private static LiteralArgumentBuilder<CommandSourceStack> staffMove(String name, long least, StaffMove move) {
         return Commands.literal(name)
                 .requires(StaffAccess::adminOrOperator)
-                .then(Commands.argument("target", EntityArgument.player())
+                .then(Commands.argument("target", GameProfileArgument.gameProfile())
                         .then(Commands.argument("amount", LongArgumentType.longArg(least, CreditAccount.MAX_BALANCE))
                                 .executes(context -> move.run(context.getSource(),
-                                        EntityArgument.getPlayer(context, "target"),
+                                        onePlayer(context),
                                         LongArgumentType.getLong(context, "amount"), Pocket.PURSE))
                                 .then(Commands.literal("purse")
                                         .executes(context -> move.run(context.getSource(),
-                                                EntityArgument.getPlayer(context, "target"),
+                                                onePlayer(context),
                                                 LongArgumentType.getLong(context, "amount"), Pocket.PURSE)))
                                 .then(Commands.literal("bank")
                                         .executes(context -> move.run(context.getSource(),
-                                                EntityArgument.getPlayer(context, "target"),
+                                                onePlayer(context),
                                                 LongArgumentType.getLong(context, "amount"), Pocket.SAVINGS)))));
     }
 
@@ -166,21 +202,21 @@ public final class CreditCommands {
         return pocket == Pocket.PURSE ? balance - Commitments.players().spendable(player, balance) : 0;
     }
 
-    private static int showBankLevel(CommandSourceStack source, ServerPlayer target) {
+    private static int showBankLevel(CommandSourceStack source, GameProfile target) {
         CreditStorage storage = CreditStorage.get(source.getServer());
-        Optional<BankLevels.Level> level = SavingsLevels.levelOf(storage, target.getUUID());
+        Optional<BankLevels.Level> level = SavingsLevels.levelOf(storage, target.getId());
         if (level.isEmpty()) {
             source.sendFailure(Component.translatable("economycore.my_bank.upgrade.none"));
             return 0;
         }
         source.sendSuccess(() -> Component.translatable("economycore.command.credits.bank_level",
-                target.getDisplayName(), SavingsLevels.nameOf(level.get().name()),
+                nameOf(source.getServer(), target), SavingsLevels.nameOf(level.get().name()),
                 CreditFormat.of(level.get().cap())), false);
         return 1;
     }
 
     /** Puts a player's bank on a level, up or down, charging nothing and taking nothing out. */
-    private static int setBankLevel(CommandSourceStack source, ServerPlayer target, String name) {
+    private static int setBankLevel(CommandSourceStack source, GameProfile target, String name) {
         Optional<BankLevels> levels = SavingsLevels.levels();
         if (levels.isEmpty()) {
             source.sendFailure(Component.translatable("economycore.my_bank.upgrade.none"));
@@ -191,14 +227,15 @@ public final class CreditCommands {
             source.sendFailure(Component.translatable("economycore.command.credits.bank_level_unknown", name));
             return 0;
         }
-        CreditStorage.get(source.getServer()).setBankLevel(target.getUUID(), levels.get().reached(index));
+        CreditStorage.get(source.getServer()).setBankLevel(target.getId(), levels.get().reached(index));
         StaffAccess.announce(source,
                 Component.translatable("economycore.command.credits.bank_level_set",
-                        target.getDisplayName(), SavingsLevels.nameOf(name)),
+                        nameOf(source.getServer(), target), SavingsLevels.nameOf(name)),
                 Component.translatable("economycore.command.credits.bank_level_set_by", source.getDisplayName(),
-                        target.getDisplayName(), SavingsLevels.nameOf(name)));
-        if (target.containerMenu instanceof BankMenu) {
-            BankStatePayload.send(target);
+                        nameOf(source.getServer(), target), SavingsLevels.nameOf(name)));
+        ServerPlayer online = source.getServer().getPlayerList().getPlayer(target.getId());
+        if (online != null && online.containerMenu instanceof BankMenu) {
+            BankStatePayload.send(online);
         }
         return 1;
     }
@@ -266,10 +303,10 @@ public final class CreditCommands {
      * the other party. Both are recoverable, and replaying them lands on the
      * same two balances because each line carries the balance it produced.
      */
-    private static int pay(CommandSourceStack source, ServerPlayer target, long amount)
+    private static int pay(CommandSourceStack source, GameProfile target, long amount)
             throws CommandSyntaxException {
         ServerPlayer sender = source.getPlayerOrException();
-        if (sender.getUUID().equals(target.getUUID())) {
+        if (sender.getUUID().equals(target.getId())) {
             source.sendFailure(Component.translatable("economycore.command.credits.pay_self"));
             return 0;
         }
@@ -283,46 +320,50 @@ public final class CreditCommands {
             // wager is something they cannot see from the balance.
             source.sendFailure(Component.translatable(amount <= balance
                     ? "economycore.command.credits.pay_committed"
-                    : "economycore.command.credits.pay_short", spendable));
+                    : "economycore.command.credits.pay_short", CreditFormat.of(spendable)));
             return 0;
         }
 
         // One call, so a deposit that would break the receiver's cap, leaves
         // both balances untouched rather than taking from one and failing on
         // the other.
-        if (!storage.transfer(sender.getUUID(), target.getUUID(), amount)) {
+        if (!storage.transfer(sender.getUUID(), target.getId(), amount)) {
             source.sendFailure(Component.translatable("economycore.exchange.cap_reached"));
             return 0;
         }
 
         EconomyEvents.record(storage, TransactionType.TRANSFER, sender.getUUID(),
                 -amount, storage.balanceOf(sender.getUUID()),
-                "to " + target.getGameProfile().getName());
-        EconomyEvents.record(storage, TransactionType.TRANSFER, target.getUUID(),
-                amount, storage.balanceOf(target.getUUID()),
+                "to " + target.getName());
+        EconomyEvents.record(storage, TransactionType.TRANSFER, target.getId(),
+                amount, storage.balanceOf(target.getId()),
                 "from " + sender.getGameProfile().getName());
 
-        source.sendSuccess(() -> Component.translatable(
-                "economycore.command.credits.paid", amount, target.getDisplayName()), false);
-        target.sendSystemMessage(Component.translatable(
-                "economycore.command.credits.pay_received", amount, sender.getDisplayName()));
+        source.sendSuccess(() -> Component.translatable("economycore.command.credits.paid",
+                CreditFormat.of(amount), nameOf(source.getServer(), target)), false);
+        // Someone away finds the credits in the purse when they come back.
+        ServerPlayer online = source.getServer().getPlayerList().getPlayer(target.getId());
+        if (online != null) {
+            online.sendSystemMessage(Component.translatable("economycore.command.credits.pay_received",
+                    CreditFormat.of(amount), sender.getDisplayName()));
+        }
         return 1;
     }
 
-    private static int give(CommandSourceStack source, ServerPlayer target, long amount, Pocket pocket) {
+    private static int give(CommandSourceStack source, GameProfile target, long amount, Pocket pocket) {
         CreditStorage storage = CreditStorage.get(source.getServer());
-        if (!storage.deposit(target.getUUID(), pocket, amount)) {
+        if (!storage.deposit(target.getId(), pocket, amount)) {
             source.sendFailure(Component.translatable("economycore.exchange.cap_reached"));
             return 0;
         }
-        long balance = storage.balanceOf(target.getUUID(), pocket);
+        long balance = storage.balanceOf(target.getId(), pocket);
         EconomyEvents.record(storage, TransactionType.ADMIN_GIVE,
-                target.getUUID(), pocket, amount, balance, "by " + source.getTextName());
+                target.getId(), pocket, amount, balance, "by " + source.getTextName());
         StaffAccess.announce(source,
                 Component.translatable(key("given", pocket),
-                        CreditFormat.of(amount), target.getDisplayName()),
+                        CreditFormat.of(amount), nameOf(source.getServer(), target)),
                 Component.translatable(key("given_by", pocket), source.getDisplayName(),
-                        CreditFormat.of(amount), target.getDisplayName(), CreditFormat.of(balance)));
+                        CreditFormat.of(amount), nameOf(source.getServer(), target), CreditFormat.of(balance)));
         return 1;
     }
 
@@ -335,33 +376,33 @@ public final class CreditCommands {
      * player unable to pay: the round would then be handed back as if it had
      * never happened.
      */
-    private static int take(CommandSourceStack source, ServerPlayer target, long amount, Pocket pocket) {
+    private static int take(CommandSourceStack source, GameProfile target, long amount, Pocket pocket) {
         CreditStorage storage = CreditStorage.get(source.getServer());
-        long balance = storage.balanceOf(target.getUUID(), pocket);
-        long promised = promisedFrom(target.getUUID(), pocket, balance);
+        long balance = storage.balanceOf(target.getId(), pocket);
+        long promised = promisedFrom(target.getId(), pocket, balance);
         long takeable = balance - promised;
         if (amount > takeable) {
             source.sendFailure(promised > 0
                     ? Component.translatable("economycore.command.credits.take_promised",
-                            target.getDisplayName(), CreditFormat.of(promised),
+                            nameOf(source.getServer(), target), CreditFormat.of(promised),
                             CreditFormat.of(takeable))
                     : Component.translatable(key("take_short", pocket),
-                            target.getDisplayName(), CreditFormat.of(balance)));
+                            nameOf(source.getServer(), target), CreditFormat.of(balance)));
             return 0;
         }
-        if (!storage.withdraw(target.getUUID(), pocket, amount)) {
+        if (!storage.withdraw(target.getId(), pocket, amount)) {
             source.sendFailure(Component.translatable(key("take_short", pocket),
-                    target.getDisplayName(), CreditFormat.of(balance)));
+                    nameOf(source.getServer(), target), CreditFormat.of(balance)));
             return 0;
         }
-        long after = storage.balanceOf(target.getUUID(), pocket);
+        long after = storage.balanceOf(target.getId(), pocket);
         EconomyEvents.record(storage, TransactionType.ADMIN_TAKE,
-                target.getUUID(), pocket, -amount, after, "by " + source.getTextName());
+                target.getId(), pocket, -amount, after, "by " + source.getTextName());
         StaffAccess.announce(source,
                 Component.translatable(key("taken", pocket),
-                        CreditFormat.of(amount), target.getDisplayName(), CreditFormat.of(after)),
+                        CreditFormat.of(amount), nameOf(source.getServer(), target), CreditFormat.of(after)),
                 Component.translatable(key("taken_by", pocket), source.getDisplayName(),
-                        CreditFormat.of(amount), target.getDisplayName(), CreditFormat.of(after)));
+                        CreditFormat.of(amount), nameOf(source.getServer(), target), CreditFormat.of(after)));
         return 1;
     }
 
@@ -373,33 +414,33 @@ public final class CreditCommands {
      * way it moved, so the audit trail still adds up. Never below what the
      * player has promised, for the same reason {@link #take} stops there.
      */
-    private static int set(CommandSourceStack source, ServerPlayer target, long amount, Pocket pocket) {
+    private static int set(CommandSourceStack source, GameProfile target, long amount, Pocket pocket) {
         CreditStorage storage = CreditStorage.get(source.getServer());
-        long before = storage.balanceOf(target.getUUID(), pocket);
-        long promised = promisedFrom(target.getUUID(), pocket, before);
+        long before = storage.balanceOf(target.getId(), pocket);
+        long promised = promisedFrom(target.getId(), pocket, before);
         if (amount < before && amount < promised) {
             source.sendFailure(Component.translatable("economycore.command.credits.set_promised",
-                    target.getDisplayName(), CreditFormat.of(promised)));
+                    nameOf(source.getServer(), target), CreditFormat.of(promised)));
             return 0;
         }
         long delta = amount - before;
         if (delta != 0) {
             boolean done = delta > 0
-                    ? storage.deposit(target.getUUID(), pocket, delta)
-                    : storage.withdraw(target.getUUID(), pocket, -delta);
+                    ? storage.deposit(target.getId(), pocket, delta)
+                    : storage.withdraw(target.getId(), pocket, -delta);
             if (!done) {
                 source.sendFailure(Component.translatable("economycore.exchange.cap_reached"));
                 return 0;
             }
             EconomyEvents.record(storage,
                     delta > 0 ? TransactionType.ADMIN_GIVE : TransactionType.ADMIN_TAKE,
-                    target.getUUID(), pocket, delta, amount, "set by " + source.getTextName());
+                    target.getId(), pocket, delta, amount, "set by " + source.getTextName());
         }
         StaffAccess.announce(source,
                 Component.translatable(key("set", pocket),
-                        target.getDisplayName(), CreditFormat.of(amount)),
+                        nameOf(source.getServer(), target), CreditFormat.of(amount)),
                 Component.translatable(key("set_by", pocket), source.getDisplayName(),
-                        target.getDisplayName(), CreditFormat.of(amount)));
+                        nameOf(source.getServer(), target), CreditFormat.of(amount)));
         return 1;
     }
 }

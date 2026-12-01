@@ -103,6 +103,7 @@ many times each player may buy it a day.
 | `/credits balance <player>`      | staff administrators, operators | Anybody's balance, online or not               |
 | `/credits give / take / set`     | staff administrators, operators | Change a purse; `bank` on the end for the bank |
 | `/credits banklevel <player>`    | staff administrators, operators | See or set a bank's level, charging nothing    |
+| `/economycore pass`              | everyone                        | How long is left on your merchant's pass       |
 | `/economycore help [page]`       | everyone                        | Every command you can use, with a line on each |
 
 Running the economy, under `/economycore`. Staff do most of the same from the windows a

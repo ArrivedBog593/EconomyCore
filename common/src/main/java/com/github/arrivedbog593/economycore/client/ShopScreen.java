@@ -583,7 +583,7 @@ public class ShopScreen extends AbstractContainerScreen<ShopMenu> {
         // above and all but invisible here.
         long total = cartTotal();
         Component totalLine = total < 0
-                ? Component.translatable("economycore.cart.unavailable")
+                ? Component.translatable("economycore.cart.unavailable_short")
                 : Component.translatable("economycore.cart.total", format(total));
         int totalColor = total < 0 || total > menu.spendable()
                 ? Panels.negative() : Panels.label();
@@ -634,6 +634,20 @@ public class ShopScreen extends AbstractContainerScreen<ShopMenu> {
         graphics.renderItemDecorations(font, entry.stack(), x + 1, y + 1);
 
         graphics.drawString(font, "x" + line.count(), x + 20, y + 6, 0xFFFFFFFF, false);
+
+        // Sold out, off sale, or more than is left since it went in: said in
+        // red where the subtotal goes, shrunk to fit, as the grid says it.
+        Component problem = problemOf(entry, line);
+        if (problem != null) {
+            int room = CART_W - 9 - 44;
+            float fit = Math.min(1.0F, room / (float) font.width(problem));
+            graphics.pose().pushPose();
+            graphics.pose().translate(x + CART_W - 9 - font.width(problem) * fit, y + 6 + (1.0F - fit) * 4, 0);
+            graphics.pose().scale(fit, fit, 1.0F);
+            graphics.drawString(font, problem, 0, 0, 0xFFFF6B6B, false);
+            graphics.pose().popPose();
+            return;
+        }
 
         // The quoted subtotal, and amber when the shop has moved underneath
         // it. Drawing the live figure instead would hide the very thing the
@@ -851,7 +865,11 @@ public class ShopScreen extends AbstractContainerScreen<ShopMenu> {
             } else {
                 lines.addAll(getTooltipFromItem(Minecraft.getInstance(), entry.stack()));
                 CartLine line = cart.get(numbers.get(index));
-                if (line != null && entry.price() != line.quotedUnitPrice()) {
+                Component problem = line == null ? null : problemOf(entry, line);
+                if (problem != null) {
+                    lines.add(problem.copy().withStyle(ChatFormatting.RED));
+                    addSupplyLines(lines, entry);
+                } else if (line != null && entry.price() != line.quotedUnitPrice()) {
                     lines.add(Component.translatable("economycore.cart.quote_changed",
                                     format(line.quotedUnitPrice()), format(entry.price()))
                             .withStyle(ChatFormatting.GOLD));
@@ -1213,13 +1231,31 @@ public class ShopScreen extends AbstractContainerScreen<ShopMenu> {
     }
 
     /**
+     * Why a cart line cannot be bought as it stands, or null if it can: the
+     * entry sold out, was taken off sale or hit this player's limit for the
+     * day, or there is less of it left than the line asks for. The shop
+     * changes under an open cart (another player buys the last one), and the
+     * server would refuse the whole cart; this says so before it is sent.
+     */
+    private static Component problemOf(ShopCatalogPayload.Entry entry, CartLine line) {
+        if (!entry.onSale()) {
+            return Component.translatable(unavailableKey(entry));
+        }
+        if (line.count() > entry.mostPerCart()) {
+            return Component.translatable("economycore.cart.too_many", format(entry.mostPerCart()));
+        }
+        return null;
+    }
+
+    /**
      * What the cart comes to at the prices it was quoted, or -1 if a line no
-     * longer resolves.
+     * longer resolves or cannot be bought as it stands.
      */
     private long cartTotal() {
         long total = 0;
         for (Map.Entry<Integer, CartLine> line : cart.entrySet()) {
-            if (entryByNumber(line.getKey()) == null) {
+            ShopCatalogPayload.Entry entry = entryByNumber(line.getKey());
+            if (entry == null || problemOf(entry, line.getValue()) != null) {
                 return -1;
             }
             total += line.getValue().quotedUnitPrice() * (long) line.getValue().count();

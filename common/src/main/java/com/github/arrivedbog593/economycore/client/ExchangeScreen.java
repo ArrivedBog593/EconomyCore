@@ -551,7 +551,7 @@ public class ExchangeScreen extends AbstractContainerScreen<ExchangeMenu> {
         // directly on it.
         long total = cartTotal();
         Component totalLine = total < 0
-                ? Component.translatable("economycore.cart.unavailable")
+                ? Component.translatable("economycore.cart.unavailable_short")
                 : Component.translatable("economycore.cart.total", format(total));
         graphics.drawString(font, totalLine, leftPos + CART_X, topPos + TOTAL_Y,
                 total < 0 || total > menu.spendable() ? Panels.negative() : Panels.label(), false);

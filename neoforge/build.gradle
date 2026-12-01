@@ -102,6 +102,20 @@ dependencies {
 // Regenerates neoforge.mods.toml on every IDE sync, as the MDK does.
 neoForge.ideSyncTask tasks.named('generateModMetadata')
 
+// IntelliJ will not start a run whose working directory is missing, and it
+// checks before anything else runs. The run configurations ModDevGradle makes
+// start Java directly, so nothing would make the folder (Loom's go through
+// Gradle, which does): made here on every IDE sync instead, so a fresh clone,
+// or a deleted run/, starts from the IDE after a sync.
+def runDirectories = neoForge.runs.collect { it.gameDirectory.get().asFile }
+def makeRunDirectories = tasks.register('makeRunDirectories') {
+    description = 'Creates the game directory of every run, for IntelliJ to start them in.'
+    doLast {
+        runDirectories.each { it.mkdirs() }
+    }
+}
+neoForge.ideSyncTask makeRunDirectories
+
 // The mcgradleconventions loader attribute (see multiloader-common.gradle)
 // on ModDevGradle's jar-in-jar configurations too.
 sourceSets.configureEach { markLoader(it.getTaskName(null, 'jarJar')) }
