@@ -9,9 +9,6 @@ instalar nada más.
 
 [English](README.md)
 
-> **Beta.** Todo lo de abajo funciona y se ha jugado en un servidor dedicado, pero puede
-> cambiar antes de la 1.0. Haz una copia de tu mundo antes de actualizar.
-
 ---
 
 ## Qué añade

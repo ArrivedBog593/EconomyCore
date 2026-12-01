@@ -7,9 +7,6 @@ bazaars. On Fabric it brings [Fabric API](https://www.curseforge.com/minecraft/m
 
 [Español](README_ES.md)
 
-> **Beta.** Everything below works and has been played on a dedicated server, but things
-> may still change before 1.0. Back up your world before updating.
-
 ---
 
 ## What it adds
