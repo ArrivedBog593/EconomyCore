@@ -205,7 +205,8 @@ package may change in any release.
 ### Depending on it
 
 From its Maven repository, with one artifact per loader, and `common` for a multiloader
-mod's shared code. The version names the Minecraft version too:
+mod's shared code. A mod for one loader only needs just that loader's artifact, which carries
+the whole API. The version names the Minecraft version too:
 
 ```gradle
 repositories {

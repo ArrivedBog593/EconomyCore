@@ -216,7 +216,8 @@ está fuera del paquete `api` puede cambiar en cualquier versión.
 ### Cómo depender de él
 
 Desde su repositorio Maven, con un artefacto por loader, y `common` para el código
-compartido de un mod multiloader. La versión lleva también la de Minecraft:
+compartido de un mod multiloader. Un mod para un solo loader solo necesita el artefacto de ese
+loader, que trae la API entera. La versión lleva también la de Minecraft:
 
 ```gradle
 repositories {
